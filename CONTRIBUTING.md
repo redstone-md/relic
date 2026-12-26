@@ -48,6 +48,11 @@ means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
   `crates/launcher-client/locales`.
 - Interface copy is plain and in sentence case. The panel and the launcher
   use square corners throughout.
+- The launcher has four looks (`crates/launcher-client/src/ui/look.rs`). Build
+  screens from `tile`, `board` and `seam` so that they fit all of them, and
+  look at a change in each.
+- Installers live in `packaging/`. A pull request that touches them runs
+  `.github/workflows/launcher.yml`, which builds and tries every one.
 - A change to the protocol between daemon and launcher goes into
   `relic-proto` and stays compatible with launchers already in the field.
 
