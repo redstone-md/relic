@@ -1,448 +1,32 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { ActionButton, ErrorNote, Help, Loading, Tile, TileLabel } from "@/components/common";
+import { ActionButton, ErrorNote, Help, Loading } from "@/components/common";
 import { Icon } from "@/components/icon";
+import { ServerEntry } from "@/components/motd/server-entry";
+import { Distances, type DistanceSetting } from "@/components/properties/distances";
+import { Presets } from "@/components/properties/presets";
+import {
+  type Group,
+  pictured,
+  PropertyTile,
+  type Spec,
+  valid,
+} from "@/components/properties/property-tile";
+import { PROPERTIES_FILE, useSaveProperties } from "@/components/properties/use-save-properties";
+import { ICON_FILE } from "@/components/server-icon/server-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { api, message } from "@/lib/api";
-import { contentUrl, parseProperties, patchProperties, readText, useText, writeText } from "@/lib/fs";
+import { contentUrl, parseProperties, useText } from "@/lib/fs";
 import { useI18n } from "@/lib/i18n";
-import {
-  GROUP_NAMES,
-  MOTD_KEY,
-  PROPERTIES,
-  type PropertyGroup,
-  type PropertySpec,
-} from "@/lib/properties";
-import { keys, useFolder, usePower } from "@/lib/queries";
+import { GROUP_NAMES, MOTD_KEY, PROPERTIES, type PropertyGroup } from "@/lib/properties";
+import { keys, useFolder, useMe, usePower } from "@/lib/queries";
 import type { Instance } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const FILE = "server.properties";
-const ICON = "server-icon.png";
-const ICON_SIDE = 64;
-
-// --- Message of the day ----------------------------------------------------
-
-const COLOURS: [string, string, string][] = [
-  ["0", "#000000", "Black"],
-  ["1", "#0000AA", "Dark blue"],
-  ["2", "#00AA00", "Dark green"],
-  ["3", "#00AAAA", "Dark aqua"],
-  ["4", "#AA0000", "Dark red"],
-  ["5", "#AA00AA", "Purple"],
-  ["6", "#FFAA00", "Gold"],
-  ["7", "#AAAAAA", "Grey"],
-  ["8", "#555555", "Dark grey"],
-  ["9", "#5555FF", "Blue"],
-  ["a", "#55FF55", "Green"],
-  ["b", "#55FFFF", "Aqua"],
-  ["c", "#FF5555", "Red"],
-  ["d", "#FF55FF", "Pink"],
-  ["e", "#FFFF55", "Yellow"],
-  ["f", "#FFFFFF", "White"],
-];
-
-const STYLES: [string, string, string][] = [
-  ["l", "Bold", "font-bold"],
-  ["o", "Italic", "italic"],
-  ["n", "Underline", "underline"],
-  ["m", "Strikethrough", "line-through"],
-];
-
-interface Run {
-  text: string;
-  colour: string;
-  styles: string[];
-}
-
-/** The message as the game draws it: `§` codes turned into colours and styles. */
-function runs(line: string): Run[] {
-  const out: Run[] = [];
-  let colour = "#AAAAAA";
-  let styles: string[] = [];
-  let text = "";
-  const flush = () => {
-    if (text) out.push({ text, colour, styles });
-    text = "";
-  };
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index]!;
-    const code = line[index + 1]?.toLowerCase();
-    if (char !== "§" || code === undefined) {
-      text += char;
-      continue;
-    }
-    index += 1;
-    const hue = COLOURS.find(([key]) => key === code);
-    const style = STYLES.find(([key]) => key === code);
-    flush();
-    if (hue) {
-      colour = hue[1];
-      styles = [];
-    } else if (style) {
-      styles = [...styles, style[2]];
-    } else if (code === "r") {
-      colour = "#AAAAAA";
-      styles = [];
-    }
-  }
-  flush();
-  return out;
-}
-
-function Motd({
-  instance,
-  value,
-  icon,
-  onChange,
-}: {
-  instance: Instance;
-  value: string;
-  icon: string | null;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useI18n();
-  const area = useRef<HTMLTextAreaElement>(null);
-
-  /** Puts a code where the cursor is and leaves the cursor after it. */
-  const insert = (code: string) => {
-    const field = area.current;
-    const at = field?.selectionStart ?? value.length;
-    const end = field?.selectionEnd ?? value.length;
-    onChange(`${value.slice(0, at)}§${code}${value.slice(end)}`);
-    requestAnimationFrame(() => {
-      field?.focus();
-      field?.setSelectionRange(at + 2, at + 2);
-    });
-  };
-
-  const lines = value.split("\n").slice(0, 2);
-
-  return (
-    <Tile className="gap-4 lg:col-span-2">
-      <div className="grid gap-1">
-        <TileLabel icon="news">{t("Message of the day")}</TileLabel>
-        <p className="text-sm text-muted-foreground">
-          {t("The two lines players see under the server's name in their server list.")}
-        </p>
-      </div>
-
-      <div className="flex gap-3 rounded-xl bg-console p-3 text-console-foreground">
-        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/40">
-          {icon ? (
-            <img src={icon} alt="" className="size-16 [image-rendering:pixelated]" />
-          ) : (
-            <Icon name="server" size={24} className="opacity-50" />
-          )}
-        </div>
-        <div className="grid min-w-0 flex-1 content-start gap-1 font-mono text-xs leading-5">
-          <p className="truncate text-white">{instance.name}</p>
-          {lines.map((line, index) => (
-            <p key={index} className="min-h-4 truncate whitespace-pre">
-              {runs(line).map((run, part) => (
-                <span key={part} style={{ color: run.colour }} className={run.styles.join(" ")}>
-                  {run.text}
-                </span>
-              ))}
-            </p>
-          ))}
-        </div>
-      </div>
-
-      <Textarea
-        ref={area}
-        value={value}
-        rows={2}
-        spellCheck={false}
-        aria-label={t("Message of the day")}
-        onChange={(event) => onChange(event.target.value.split("\n").slice(0, 2).join("\n"))}
-        className="min-h-0 resize-none font-mono"
-      />
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t("Colour")}>
-          {COLOURS.map(([code, hex, name]) => (
-            <button
-              key={code}
-              type="button"
-              title={t(name)}
-              aria-label={t(name)}
-              onClick={() => insert(code)}
-              style={{ backgroundColor: hex }}
-              className="size-7 cursor-pointer rounded-full border transition-transform hover:scale-110 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {STYLES.map(([code, name, style]) => (
-            <Button key={code} variant="outline" size="xs" onClick={() => insert(code)}>
-              <span className={style}>{t(name)}</span>
-            </Button>
-          ))}
-          <Button variant="outline" size="xs" onClick={() => insert("r")}>
-            {t("Reset style")}
-          </Button>
-        </div>
-      </div>
-    </Tile>
-  );
-}
-
-// --- Server icon -----------------------------------------------------------
-
-/** Any picture as the 64 by 64 PNG the game accepts, cropped to its middle. */
-async function toIcon(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = ICON_SIDE;
-  canvas.height = ICON_SIDE;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("The browser cannot draw the picture");
-  const side = Math.min(bitmap.width, bitmap.height);
-  // Small pixel art stays sharp; photos are smoothed down.
-  context.imageSmoothingEnabled = side > ICON_SIDE;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(
-    bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    ICON_SIDE,
-    ICON_SIDE,
-  );
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("The picture could not be converted"))),
-      "image/png",
-    ),
-  );
-}
-
-function ServerIcon({ instance, icon }: { instance: Instance; icon: string | null }) {
-  const { t } = useI18n();
-  const client = useQueryClient();
-  const picker = useRef<HTMLInputElement>(null);
-  const done = () => client.invalidateQueries({ queryKey: keys.fs(instance.id, "") });
-
-  const put = useMutation({
-    mutationFn: async (file: File) =>
-      api("PUT", `/admin/instances/${instance.id}/fs/content`, {
-        raw: await toIcon(file),
-        query: { path: ICON },
-      }),
-    onSuccess: () => {
-      toast.success(t("Icon saved. Players see it after the next start."));
-      return done();
-    },
-    onError: (error) => toast.error(message(error)),
-  });
-
-  const remove = useMutation({
-    mutationFn: () => api("DELETE", `/admin/instances/${instance.id}/fs`, { query: { path: ICON } }),
-    onSuccess: done,
-    onError: (error) => toast.error(message(error)),
-  });
-
-  return (
-    <Tile className="gap-4">
-      <div className="grid gap-1">
-        <TileLabel icon="palette">{t("Server icon")}</TileLabel>
-        <p className="text-sm text-muted-foreground">
-          {t("Shown beside the server in the list. Any picture works: it is cropped to a square and scaled to 64 by 64.")}
-        </p>
-      </div>
-      <div className="flex items-center gap-4">
-        <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border bg-console text-console-foreground">
-          {icon ? (
-            <img src={icon} alt={t("Current icon")} className="size-24 [image-rendering:pixelated]" />
-          ) : (
-            <Icon name="server" size={28} className="opacity-50" />
-          )}
-        </div>
-        <div className="grid gap-2">
-          <input
-            ref={picker}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) put.mutate(file);
-            }}
-          />
-          <ActionButton
-            icon="upload"
-            variant="secondary"
-            busy={put.isPending}
-            onClick={() => picker.current?.click()}
-          >
-            {icon ? t("Replace") : t("Choose a picture")}
-          </ActionButton>
-          {icon && (
-            <ActionButton
-              icon="delete"
-              variant="ghost"
-              busy={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              {t("Remove")}
-            </ActionButton>
-          )}
-        </div>
-      </div>
-    </Tile>
-  );
-}
-
-// --- Settings --------------------------------------------------------------
-
-type Group = PropertyGroup | "other";
-type Spec = Omit<PropertySpec, "group"> & { group: Group };
-
-function valid(spec: Spec, value: string): boolean {
-  if (spec.kind.type !== "number") return true;
-  if (!/^-?\d+$/.test(value.trim())) return false;
-  const number = Number(value);
-  return number >= spec.kind.min && number <= spec.kind.max;
-}
-
-function Control({
-  spec,
-  value,
-  onChange,
-}: {
-  spec: Spec;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useI18n();
-  const label = t(spec.title);
-  const locked = spec.managed !== undefined;
-
-  switch (spec.kind.type) {
-    case "bool":
-      return (
-        <Switch
-          checked={value === "true"}
-          disabled={locked}
-          aria-label={label}
-          onCheckedChange={(next) => onChange(String(next))}
-        />
-      );
-    case "choice": {
-      const known = spec.kind.options.some((option) => option.value === value);
-      return (
-        <Select value={value} disabled={locked} onValueChange={onChange}>
-          <SelectTrigger aria-label={label} className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {!known && <SelectItem value={value}>{value}</SelectItem>}
-            {spec.kind.options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {t(option.label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    }
-    case "number":
-      return (
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={spec.kind.min}
-          max={spec.kind.max}
-          value={value}
-          disabled={locked}
-          aria-label={label}
-          aria-invalid={!valid(spec, value)}
-          onChange={(event) => onChange(event.target.value)}
-          className="font-mono tabular"
-        />
-      );
-    default:
-      return (
-        <Input
-          value={value}
-          disabled={locked}
-          aria-label={label}
-          spellCheck={false}
-          onChange={(event) => onChange(event.target.value)}
-          className="font-mono"
-        />
-      );
-  }
-}
-
-function PropertyTile({
-  spec,
-  value,
-  changed,
-  onChange,
-}: {
-  spec: Spec;
-  value: string;
-  changed: boolean;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useI18n();
-  const control = <Control spec={spec} value={value} onChange={onChange} />;
-  const inline = spec.kind.type === "bool";
-  const shown =
-    spec.kind.type === "choice"
-      ? (spec.kind.options.find((option) => option.value === spec.fallback)?.label ?? spec.fallback)
-      : spec.fallback;
-
-  return (
-    <Tile className={cn("gap-2 p-4", changed && "ring-2 ring-primary ring-inset")}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-medium">{t(spec.title)}</h3>
-          <p className="truncate font-mono text-xs text-muted-foreground">{spec.key}</p>
-        </div>
-        {inline && control}
-      </div>
-      {spec.text && <p className="text-sm text-muted-foreground">{t(spec.text)}</p>}
-      <div className="mt-auto grid gap-2 pt-1">
-        {!inline && control}
-        {spec.kind.type === "number" && !valid(spec, value) && (
-          <p className="text-xs text-destructive">
-            {t("A whole number from {min} to {max}", { min: spec.kind.min, max: spec.kind.max })}
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {spec.managed
-            ? t(spec.managed)
-            : spec.kind.type === "bool"
-              ? t("Default: {value}", { value: spec.fallback === "true" ? t("on") : t("off") })
-              : spec.fallback === ""
-                ? t("Default: empty")
-                : t("Default: {value}", {
-                    value: spec.kind.type === "choice" ? t(shown) : shown,
-                  })}
-        </p>
-      </div>
-    </Tile>
-  );
-}
+/** Shown together on a tile of their own. */
+const DISTANCES = ["view-distance", "simulation-distance"];
 
 function FilterButton({
   active,
@@ -471,7 +55,8 @@ function FilterButton({
 export function OptionsTab({ instance }: { instance: Instance }) {
   const { t, plural } = useI18n();
   const client = useQueryClient();
-  const file = useText(instance.id, FILE);
+  const me = useMe();
+  const file = useText(instance.id, PROPERTIES_FILE);
   const root = useFolder(instance.id, "");
   const power = usePower(instance.id);
   const [draft, setDraft] = useState<Map<string, string>>(new Map());
@@ -497,9 +82,9 @@ export function OptionsTab({ instance }: { instance: Instance }) {
     return [...(PROPERTIES as Spec[]), ...extra];
   }, [stored]);
 
-  const save = useSave(instance.id, () => {
+  const save = useSaveProperties(instance.id, () => {
     setDraft(new Map());
-    return client.invalidateQueries({ queryKey: keys.fsText(instance.id, FILE) });
+    return client.invalidateQueries({ queryKey: keys.fsText(instance.id, PROPERTIES_FILE) });
   });
 
   if (file.isPending) return <Loading />;
@@ -514,8 +99,32 @@ export function OptionsTab({ instance }: { instance: Instance }) {
       return next;
     });
 
-  const entry = root.data?.find((item) => item.name === ICON && !item.dir);
-  const icon = entry ? `${contentUrl(instance.id, ICON)}&v=${entry.modified}` : null;
+  /** A setting of the distances tile. */
+  const distance = (key: string): DistanceSetting => {
+    const { title, text, fallback } = PROPERTIES.find((spec) => spec.key === key)!;
+    return { title, text, value: current(key, fallback), onChange: change(key, fallback) };
+  };
+
+  const pick = (name: string, values: Record<string, string>) => {
+    let count = 0;
+    for (const [key, value] of Object.entries(values)) {
+      const fallback = PROPERTIES.find((spec) => spec.key === key)?.fallback ?? "";
+      if (current(key, fallback) === value) continue;
+      change(key, fallback)(value);
+      count += 1;
+    }
+    if (count === 0) toast.info(t("The server is already set up like this"));
+    else {
+      toast.success(
+        plural(count, "{name}: {count} setting filled in", "{name}: {count} settings filled in", {
+          name,
+        }),
+      );
+    }
+  };
+
+  const entry = root.data?.find((item) => item.name === ICON_FILE && !item.dir);
+  const icon = entry ? `${contentUrl(instance.id, ICON_FILE)}&v=${entry.modified}` : null;
 
   const needle = search.trim().toLowerCase();
   const shown = specs.filter(
@@ -540,24 +149,31 @@ export function OptionsTab({ instance }: { instance: Instance }) {
       onSuccess: () => {
         if (restart) power.mutate("restart");
         else {
-          toast.success(
-            running ? t("Saved. The server reads it at the next start.") : t("Saved"),
-          );
+          toast.success(running ? t("Saved. The server reads it at the next start.") : t("Saved"));
         }
       },
     });
 
   return (
     <>
-      <div className="grid gap-(--frame) lg:grid-cols-3">
-        <Motd
-          instance={instance}
-          icon={icon}
-          value={current(MOTD_KEY, "A Minecraft Server")}
-          onChange={change(MOTD_KEY, "A Minecraft Server")}
-        />
-        <ServerIcon instance={instance} icon={icon} />
-      </div>
+      <ServerEntry
+        instance={instance}
+        icon={icon}
+        value={current(MOTD_KEY, "A Minecraft Server")}
+        slots={current("max-players", "20")}
+        listed={current("enable-status", "true") === "true"}
+        onChange={change(MOTD_KEY, "A Minecraft Server")}
+      />
+
+      <section className="grid gap-(--frame)">
+        <div className="px-1 pt-3">
+          <h2 className="text-xl font-bold">{t("Ready styles")}</h2>
+          <p className="text-sm text-muted-foreground">
+            {t("Each changes several settings at once. Nothing is written until you save.")}
+          </p>
+        </div>
+        <Presets onPick={pick} />
+      </section>
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-tile bg-background px-5 py-4">
         <div className="relative w-full max-w-xs">
@@ -603,12 +219,21 @@ export function OptionsTab({ instance }: { instance: Instance }) {
           .filter((id) => shown.some((spec) => spec.group === id))
           .map((id) => (
             <section key={id} className="grid gap-(--frame)">
-              <h2 className="px-1 pt-4 text-xl font-bold">
-                {groupName(id)}
-              </h2>
+              <h2 className="px-1 pt-4 text-xl font-bold">{groupName(id)}</h2>
               <div className="grid gap-(--frame) sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {shown.some((spec) => spec.group === id && DISTANCES.includes(spec.key)) && (
+                  <Distances
+                    view={distance("view-distance")}
+                    simulation={distance("simulation-distance")}
+                    slots={Math.max(1, Number(current("max-players", "20")) || 1)}
+                    player={instance.runtime.players[0] ?? me.data?.username ?? "Steve"}
+                    changed={DISTANCES.some((key) => draft.has(key))}
+                  />
+                )}
                 {shown
-                  .filter((spec) => spec.group === id)
+                  .filter((spec) => spec.group === id && !DISTANCES.includes(spec.key))
+                  // Wide tiles first, so that the rest fills its rows.
+                  .sort((a, b) => Number(pictured(b)) - Number(pictured(a)))
                   .map((spec) => (
                     <PropertyTile
                       key={spec.key}
@@ -633,7 +258,9 @@ export function OptionsTab({ instance }: { instance: Instance }) {
           {draft.size === 0
             ? t("No unsaved changes")
             : plural(draft.size, "{count} unsaved change", "{count} unsaved changes")}
-          {broken && <span className="ml-2 text-destructive">{t("Fix the marked values first")}</span>}
+          {broken && (
+            <span className="ml-2 text-destructive">{t("Fix the marked values first")}</span>
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" disabled={draft.size === 0} onClick={() => setDraft(new Map())}>
@@ -675,16 +302,4 @@ export function OptionsTab({ instance }: { instance: Instance }) {
       </Help>
     </>
   );
-}
-
-function useSave(id: string, done: () => Promise<void>) {
-  return useMutation({
-    mutationFn: async (changes: Map<string, string>) => {
-      // Read again: the server may have rewritten the file since the page loaded.
-      const text = await readText(id, FILE);
-      await writeText(id, FILE, patchProperties(text, changes));
-    },
-    onSuccess: done,
-    onError: (error) => toast.error(message(error)),
-  });
 }

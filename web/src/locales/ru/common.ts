@@ -64,8 +64,6 @@ export default {
   "{count} lines": ["{count} строка", "{count} строки", "{count} строк", "{count} строки"],
   "Clear view": "Очистить экран",
   "{name} console": "Консоль сервера {name}",
-  "The server is stopped. Output appears here once it starts.":
-    "Сервер остановлен. Вывод появится здесь после запуска.",
   "Waiting for output.": "Ждём вывод.",
   "Jump to latest": "К последним строкам",
   "Server command": "Команда серверу",
@@ -79,7 +77,6 @@ export default {
   "Nobody can join yet": "Подключиться пока нельзя",
   "Nobody is playing": "Никто не играет",
   "Limit {size}": "Лимит {size}",
-  "Memory in use, share of the limit": "Занятая память, доля от лимита",
   "{label}, last three minutes": "{label}, последние три минуты",
   "Host processor": "Процессор машины",
 } satisfies Dict;

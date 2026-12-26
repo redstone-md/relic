@@ -23,11 +23,6 @@ export default {
   "Download {name}": "Скачать {name}",
   "Delete {name}": "Удалить {name}",
   "Delete {name}?": "Удалить {name}?",
-  "Delete the folder {name}?": "Удалить папку {name}?",
-  "Everything inside it is deleted too. This cannot be undone.":
-    "Всё её содержимое тоже удалится. Отменить это нельзя.",
-  "This cannot be undone. The next modpack deploy puts the file back.":
-    "Отменить это нельзя. При следующей выкладке сборки файл вернётся.",
   "This cannot be undone.": "Отменить это нельзя.",
   "{name} saved": "{name} сохранён",
   "This name is taken": "Это имя занято",

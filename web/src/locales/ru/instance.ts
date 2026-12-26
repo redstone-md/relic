@@ -182,7 +182,6 @@ export default {
   "Restart after a crash": "Перезапускать после сбоя",
   "Retries with a growing delay, and gives up if crashes keep coming.":
     "Попытки идут с растущей задержкой и прекращаются, если сбои повторяются.",
-  "Player mods": "Моды игроков",
   "Mod policy": "Политика модов",
   "Save changes": "Сохранить изменения",
   "Unsaved changes": "Есть несохранённые изменения",

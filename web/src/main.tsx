@@ -33,7 +33,7 @@ createRoot(document.getElementById("root")!).render(
         <MotionConfig reducedMotion="user">
           <TooltipProvider delayDuration={300}>
             <App />
-            <Toaster position="bottom-right" />
+            <Toaster position="top-center" />
           </TooltipProvider>
         </MotionConfig>
       </ThemeProvider>

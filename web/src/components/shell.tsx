@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 
+import { PlayerHead } from "@/components/head/player-head";
 import { Icon, type IconName } from "@/components/icon";
 import { PageLinks, ServerLinks } from "@/components/sidebar";
 import {
@@ -21,7 +22,7 @@ import type { User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ROUND =
-  "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground";
+  "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full lg:size-8 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground";
 
 export function Brand({ className }: { className?: string }) {
   return (
@@ -120,7 +121,7 @@ export function Shell({ user, children }: { user: User; children: ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[100rem] flex-col lg:flex-row">
-      <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col gap-6 px-4 py-5 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-6 px-4 py-5 lg:flex">
         <Link href="/" data-icon-trigger className={cn(home, "self-start px-2")}>
           <Brand />
         </Link>
@@ -130,8 +131,14 @@ export function Shell({ user, children }: { user: User; children: ReactNode }) {
         <div className="min-h-0 flex-1 overflow-y-auto border-t pt-5">
           <ServerLinks />
         </div>
-        <div className="flex items-center justify-between gap-2 rounded-tile bg-sidebar-accent py-2 pr-2 pl-4">
-          <span className="truncate text-sm font-medium">{user.username}</span>
+        <div
+          data-gaze
+          className="flex items-center justify-between gap-1 rounded-tile bg-sidebar-accent py-2.5 pr-2 pl-3"
+        >
+          <span className="flex min-w-0 items-center gap-2.5">
+            <PlayerHead name={user.username} />
+            <span className="truncate text-sm font-medium">{user.username}</span>
+          </span>
           <Controls />
         </div>
       </aside>

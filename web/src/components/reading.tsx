@@ -26,7 +26,7 @@ export function Reading({
 }) {
   const { t } = useI18n();
   return (
-    <Tile className={cn("overflow-hidden px-5 pt-5 pb-0", className)}>
+    <Tile className={cn("overflow-hidden px-5 pt-5 pb-0", className)} data-gaze>
       <TileLabel icon={icon}>{label}</TileLabel>
       <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="shrink-0 text-2xl leading-9 font-extrabold tracking-tight tabular sm:text-3xl">

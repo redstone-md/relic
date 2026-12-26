@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 
+import { HeadRow } from "@/components/head/player-head";
 import { Picture } from "@/components/picture";
 import { PowerControls } from "@/components/power";
 import { ON_PICTURE, StatusChip } from "@/components/status";
@@ -29,7 +30,10 @@ export function InstanceCard({
   ].filter(Boolean);
 
   return (
-    <li className="group relative flex min-h-72 flex-col justify-between overflow-hidden rounded-3xl bg-black text-white transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-lifted has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring">
+    <li
+      data-gaze
+      className="group relative flex min-h-72 flex-col justify-between overflow-hidden rounded-3xl bg-black text-white transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-lifted has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring"
+    >
       <div className="absolute inset-0">
         <Picture
           of={instance}
@@ -69,6 +73,7 @@ export function InstanceCard({
             {status === "crashed" && last_error ? last_error : `${host}:${instance.port}`}
           </p>
         </div>
+        <HeadRow names={players} />
         <p className="flex flex-wrap gap-1.5">
           {facts.map((fact) => (
             <span key={String(fact)} className={cn(ON_PICTURE, "tabular")}>

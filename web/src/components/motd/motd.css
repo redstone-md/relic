@@ -1,0 +1,48 @@
+/* The dark ground behind the entry of the server list, drawn with gradients instead of a picture of the game. */
+.server-entry {
+  background-color: #211a14;
+  background-image:
+    radial-gradient(120% 140% at 50% 0%, transparent 40%, rgb(0 0 0 / 0.45)),
+    conic-gradient(
+      from 90deg at 50% 50%,
+      rgb(255 255 255 / 0.035) 25%,
+      transparent 0 50%,
+      rgb(0 0 0 / 0.14) 0 75%,
+      transparent 0
+    ),
+    conic-gradient(
+      from 0deg at 50% 50%,
+      rgb(255 255 255 / 0.02) 25%,
+      transparent 0 50%,
+      rgb(0 0 0 / 0.12) 0 75%,
+      transparent 0
+    );
+  background-size:
+    auto,
+    24px 24px,
+    56px 56px;
+  box-shadow: inset 0 2px 12px rgb(0 0 0 / 0.5);
+}
+.motd-run[data-obfuscated] {
+  animation: motd-flicker 0.5s steps(3) infinite;
+}
+@keyframes motd-flicker {
+  0% {
+    filter: blur(0.6px);
+    opacity: 0.9;
+  }
+  50% {
+    filter: blur(1.6px);
+    opacity: 0.6;
+  }
+  100% {
+    filter: blur(0.6px);
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motd-run[data-obfuscated] {
+    animation: none;
+    opacity: 0.6;
+  }
+}

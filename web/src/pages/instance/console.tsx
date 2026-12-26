@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Help, Loading, Tile, TileLabel } from "@/components/common";
+import { HeadRow } from "@/components/head/player-head";
 import { Icon } from "@/components/icon";
 import { StartPrompt } from "@/components/power";
 import { Reading } from "@/components/reading";
@@ -336,7 +337,7 @@ function Side({ instance }: { instance: Instance }) {
           !running
             ? t("Nobody can join yet")
             : runtime.players.length > 0
-              ? runtime.players.join(", ")
+              ? <HeadRow names={runtime.players} most={5} />
               : t("Nobody is playing")
         }
         values={players}

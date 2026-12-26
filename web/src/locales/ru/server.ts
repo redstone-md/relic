@@ -65,16 +65,85 @@ export default {
     "Бан здесь закрывает один сервер. Чтобы закрыть все серверы и лаунчер, забаньте аккаунт на странице «Игроки» панели.",
 
   // Game rules: the page.
-  "Message of the day": "Описание сервера",
-  "The two lines players see under the server's name in their server list.":
-    "Две строки, которые игроки видят под названием сервера в списке серверов.",
-  Colour: "Цвет",
+  "In the server list": "В списке серверов",
+  "This is how players see the server. Click a line to write in it, or the icon to change it.":
+    "Так игроки видят сервер. Нажмите на строку, чтобы писать прямо в ней, или на иконку, чтобы сменить её.",
+  "Your message": "Ваше сообщение",
+  "Second line": "Вторая строка",
+  "Line {number} of the message": "Строка {number} сообщения",
+  "Line {number} is wider than the list: the game cuts its end off.":
+    "Строка {number} шире списка: игра обрежет конец.",
+  "The message has more than two lines, and the game shows two. An edit keeps only those.":
+    "В сообщении больше двух строк, а игра показывает две. После правки останутся только они.",
+  "Select some text and press a colour.": "Выделите текст и нажмите на цвет.",
+  "Text style": "Оформление текста",
+  "Show the codes": "Показать коды",
+  "Hide the codes": "Скрыть коды",
+  "Message with its codes": "Сообщение с кодами",
+  "Align left": "По левому краю",
+  "Align centre": "По центру",
+  "Align right": "По правому краю",
+  "Flickering letters": "Мелькающие буквы",
+  "Change the icon": "Сменить иконку",
+  "Any picture works. Drag it to choose the square players see.":
+    "Подойдёт любая картинка. Сдвиньте её, чтобы выбрать квадрат, который увидят игроки.",
+  "The part of the picture to use; the arrow keys move it":
+    "Нужная часть картинки; стрелки двигают её",
+  Zoom: "Масштаб",
+  "Drop a picture here or click to choose one": "Перетащите картинку сюда или нажмите, чтобы выбрать",
+  "The browser cannot open this picture": "Браузер не может открыть эту картинку",
+  "Another picture": "Другая картинка",
+  "From the landscape": "Из пейзажа",
+  "Use this icon": "Поставить иконку",
+
+  // Ready styles.
+  "Ready styles": "Готовые стили",
+  "Each changes several settings at once. Nothing is written until you save.":
+    "Каждый меняет сразу несколько настроек. Пока вы не сохраните, ничего не запишется.",
+  "With friends": "С друзьями",
+  "A small closed server": "Небольшой закрытый сервер",
+  Public: "Публичный",
+  "Open to all, idle players leave": "Открыт всем, кик за бездействие",
+  "One life": "Одна жизнь",
+  "Hardcore: death is for good": "Хардкор: смерть насовсем",
+  Building: "Стройка",
+  "Creative, with flight and no dangers": "Творческий режим, полёт, без опасностей",
+  "The server is already set up like this": "Сервер уже настроен так",
+  "{name}: {count} settings filled in": [
+    "{name}: заполнена {count} настройка",
+    "{name}: заполнены {count} настройки",
+    "{name}: заполнено {count} настроек",
+  ],
+
+  // What a choice means.
+  "No monsters, no hunger": "Без монстров и голода",
+  "Monsters hit softly": "Слабые монстры",
+  "As the game is meant to be": "Как задумано в игре",
+  "Hunger can kill": "От голода можно умереть",
+  "Gather, craft, stay alive": "Добывать, создавать, выжить",
+  "Every block, no damage": "Все блоки, без урона",
+  "For maps: blocks do not break": "Для карт: блоки не ломаются",
+  "Fly and watch": "Летать и смотреть",
+
+  // Distances.
+  Alive: "Живёт",
+  Seen: "Видно",
+  "{count} chunks": ["{count} чанк", "{count} чанка", "{count} чанков"],
+  Load: "Нагрузка",
+  Light: "Малая",
+  Balanced: "Средняя",
+  Heavy: "Высокая",
+  Extreme: "Предельная",
+  "Runs on nearly any machine.": "Потянет почти любая машина.",
+  "The game's usual range; fine for most servers.":
+    "Обычная дальность игры, подходит большинству серверов.",
+  "Needs a fast processor core and spare memory.":
+    "Нужны быстрое ядро процессора и запас памяти.",
+  "Expect lag with more than a few players.": "Лаги появятся уже с несколькими игроками.",
+  "{one} chunks a player, {all} with all {slots} apart":
+    "Чанков на игрока: {one}. Если все {slots} разойдутся: {all}",
   "Reset style": "Сбросить стиль",
   "Server icon": "Иконка сервера",
-  "Shown beside the server in the list. Any picture works: it is cropped to a square and scaled to 64 by 64.":
-    "Показывается рядом с сервером в списке. Подойдёт любая картинка: она обрезается до квадрата и сжимается до 64 на 64.",
-  "Current icon": "Текущая иконка",
-  "Choose a picture": "Выбрать картинку",
   Replace: "Заменить",
   "Icon saved. Players see it after the next start.":
     "Иконка сохранена. Игроки увидят её после следующего запуска.",
