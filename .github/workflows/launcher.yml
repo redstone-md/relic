@@ -1,0 +1,182 @@
+name: Launcher
+
+# Builds the launcher for every system, packs it into installers and tries
+# each installer on a clean machine. A release calls this and publishes what
+# comes out; a pull request that touches the packaging runs it as a check.
+#
+# Variables:
+#   MINISIGN_PUBLIC_KEY  see release.yml
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "crates/launcher-client/Cargo.toml"
+      - "crates/launcher-client/build.rs"
+      - ".github/workflows/launcher.yml"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu there is a runner for: a binary linked against
+          # its glibc starts on every newer system, Debian 12 included.
+          - { bin: relic-launcher, os: ubuntu-22.04, name: relic-launcher-linux-x86_64 }
+          # The C runtime goes inside: a new Windows does not come with it.
+          - { bin: relic-launcher.exe, os: windows-latest, name: relic-launcher-windows-x86_64.exe, flags: -C target-feature=+crt-static }
+          - { bin: relic-launcher, os: macos-latest, name: relic-launcher-macos-aarch64 }
+          - { bin: relic-launcher, os: macos-15-intel, name: relic-launcher-macos-x86_64 }
+    runs-on: ${{ matrix.os }}
+    env:
+      RELIC_UPDATE_REPO: ${{ github.repository }}
+      RELIC_UPDATE_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
+      RUSTFLAGS: ${{ matrix.flags }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux libraries the launcher links against
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libxcb1-dev libfontconfig-dev libasound2-dev libdbus-1-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.name }}
+      - run: cargo build --release --locked -p launcher-client
+      - shell: bash
+        run: |
+          mkdir out
+          cp "target/release/${{ matrix.bin }}" "out/${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/${{ matrix.name }}
+          if-no-files-found: error
+      # Packed where it was built, for the versions of the libraries there.
+      - name: Pack the .deb and the .rpm
+        if: runner.os == 'Linux'
+        run: |
+          cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+          cargo deb --no-build --no-strip -p launcher-client \
+            -o "$PWD/out/relic-launcher-linux-x86_64.deb"
+          cargo generate-rpm -p crates/launcher-client \
+            -o out/relic-launcher-linux-x86_64.rpm
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: relic-launcher-linux-packages
+          path: |
+            out/*.deb
+            out/*.rpm
+          if-no-files-found: error
+
+  windows-installer:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: relic-launcher-windows-x86_64.exe
+          path: bin
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+      - run: |
+          mkdir out
+          makensis -DVERSION="$(packaging/version.sh)" \
+            -DBINARY="$PWD/bin/relic-launcher-windows-x86_64.exe" \
+            -DOUTPUT="$PWD/out/relic-launcher-windows-x86_64-setup.exe" \
+            packaging/windows/relic.nsi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relic-launcher-windows-setup
+          path: out/*
+          if-no-files-found: error
+
+  macos-image:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: relic-launcher-macos-*
+          path: bin
+          merge-multiple: true
+      - run: |
+          mkdir out
+          packaging/macos/build.sh "$(packaging/version.sh)" \
+            out/relic-launcher-macos-universal.dmg bin/relic-launcher-macos-*
+      - name: The image holds a signed app for both processors
+        run: |
+          hdiutil attach -nobrowse -mountpoint image out/relic-launcher-macos-universal.dmg
+          codesign --verify --strict image/Relic.app
+          lipo image/Relic.app/Contents/MacOS/relic-launcher -verify_arch x86_64 arm64
+          hdiutil detach image
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relic-launcher-macos-image
+          path: out/*
+          if-no-files-found: error
+
+  try-windows:
+    needs: windows-installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: relic-launcher-windows-setup
+      - name: Install, look, uninstall
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Relic"
+          $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Relic.lnk"
+          Start-Process .\relic-launcher-windows-x86_64-setup.exe -ArgumentList /S -Wait
+          if (!(Test-Path "$dir\relic-launcher.exe")) { throw "the launcher is not there" }
+          if (!(Test-Path $menu)) { throw "the Start menu has no shortcut" }
+          # _?= keeps the uninstaller in place, so that -Wait waits for it.
+          Start-Process "$dir\uninstall.exe" -ArgumentList "/S _?=$dir" -Wait
+          if (Test-Path "$dir\relic-launcher.exe") { throw "the launcher is still there" }
+          if (Test-Path $menu) { throw "the shortcut is still there" }
+
+  try-linux:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:12
+            install: apt-get update && apt-get install -y ./relic-launcher-linux-x86_64.deb
+            remove: apt-get remove -y relic-launcher
+          - image: ubuntu:24.04
+            install: apt-get update && apt-get install -y ./relic-launcher-linux-x86_64.deb
+            remove: apt-get remove -y relic-launcher
+          - image: fedora:latest
+            install: dnf install -y ./relic-launcher-linux-x86_64.rpm
+            remove: dnf remove -y relic-launcher
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: relic-launcher-linux-packages
+      - name: Install, look, uninstall
+        run: |
+          docker run --rm -v "$PWD:/packages" -w /packages ${{ matrix.image }} sh -ec '
+            ${{ matrix.install }}
+            test -x /usr/bin/relic-launcher
+            test -f /usr/share/applications/relic-launcher.desktop
+            if ldd /usr/bin/relic-launcher | grep "not found"; then exit 1; fi
+            ${{ matrix.remove }}
+            if test -e /usr/bin/relic-launcher; then exit 1; fi'
