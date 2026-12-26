@@ -11,6 +11,7 @@ use relic_proto::InstanceInfo;
 use super::super::app::{Launcher, Screen};
 use super::super::backdrop::cover;
 use super::super::icon::{AnimatedIcon, IconName};
+use super::super::motion::{arrive, hover};
 use super::super::widgets::{
     ROUND, advance, chip, fade, hover_beat, lifted, lit, panel, paper, reachable, shade, title,
 };
@@ -65,6 +66,10 @@ impl Launcher {
     pub(super) fn headline(&self, room: f32, most: f32, cx: &Context<Self>) -> Div {
         let name = self.chosen_name();
         let size = fitting(&name, room, most);
+        // Every server's words come in anew, one line after the other.
+        let whose = self.selected().map(|i| i.id.clone()).unwrap_or_default();
+        let step = |part: &str| SharedString::from(format!("{part}-{whose}"));
+        let from = (-24. * self.heading, 0.);
         let about: SharedString = match self.selected() {
             Some(instance) => instance.description.clone().into(),
             None => t(Msg::NothingToPlay).into(),
@@ -76,17 +81,28 @@ impl Launcher {
             .min_w_0()
             .gap_3()
             .text_color(paper())
-            .children(self.presence_chip(cx))
-            .child(title(name, size).max_w_full().line_clamp(2))
+            .children(
+                self.presence_chip(cx)
+                    .map(|chip| arrive(chip, step("state"), 0, from)),
+            )
+            .child(arrive(
+                title(name, size).max_w_full().line_clamp(2),
+                step("name"),
+                50,
+                from,
+            ))
             .when(!about.is_empty(), |el| {
-                el.child(
+                el.child(arrive(
                     div()
                         .max_w(px(460.))
                         .text_base()
                         .text_color(paper().opacity(0.86))
                         .line_clamp(2)
                         .child(about),
-                )
+                    step("about"),
+                    110,
+                    from,
+                ))
             })
     }
 
@@ -213,25 +229,30 @@ impl Launcher {
     }
 
     /// A server as a picture to click, shaded at the bottom for its name.
-    /// The look decides its size and what is written on it.
+    /// The look decides its size and what is written on it, and what comes of
+    /// the pointer being over it, by a share from 0 to 1.
     pub(super) fn server_picture(
         &self,
         ix: usize,
         instance: &InstanceInfo,
+        window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Stateful<Div> {
+    ) -> (Stateful<Div>, f32) {
         let id = instance.id.clone();
+        let (over, on_hover) = hover(("server", ix), window, cx);
         let layer = || div().absolute().top_0().left_0().size_full();
-        reachable(div().id(("server", ix)), cx)
+        let picture = reachable(div().id(("server", ix)), cx)
             .relative()
             .flex_none()
             .rounded(ROUND)
             .cursor_pointer()
+            .on_hover(on_hover)
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.select(id.clone(), window, cx);
             }))
             .child(layer().child(cover(self.card_picture(instance)).rounded(ROUND)))
-            .child(layer().rounded(ROUND).bg(fade(180., 0.78)))
+            .child(layer().rounded(ROUND).bg(fade(180., 0.78)));
+        (picture, over)
     }
 }
 

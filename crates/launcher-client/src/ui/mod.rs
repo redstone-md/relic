@@ -14,6 +14,7 @@ mod language;
 mod look;
 mod looks;
 mod mods;
+mod motion;
 mod news;
 mod settings;
 mod skin;

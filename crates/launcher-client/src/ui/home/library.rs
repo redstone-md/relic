@@ -119,7 +119,12 @@ impl Launcher {
             .flex_none()
             .gap(GAP)
             .child(div().flex_1().min_w_0().h(px(68.)).children(news))
-            .child(div().flex_none().w(px(240.)).child(self.play_button(cx)));
+            .child(
+                div()
+                    .flex_none()
+                    .w(px(240.))
+                    .child(self.play_button(window, cx)),
+            );
         div()
             .h_flex()
             .size_full()

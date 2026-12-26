@@ -3,9 +3,10 @@
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme, StyledExt};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, FontWeight, div, px};
+use gpui_kit::{AnyElement, ClickEvent, FontWeight, Window, div, px};
 
 use super::super::app::{Launcher, PlayState};
+use super::super::motion::hover;
 use super::super::widgets::{ROUND, bar, lifted, lit, reachable, rim, surface, title};
 use crate::lang::{Msg, t};
 
@@ -15,7 +16,8 @@ pub(super) const PLAY_HEIGHT: f32 = 68.;
 impl Launcher {
     /// PLAY, and while the game is being set up, how far along that is.
     /// As wide as its parent.
-    pub(super) fn play_button(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn play_button(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let (over, on_hover) = hover("play", window, cx);
         let c = &cx.theme().colors;
         let (accent, ink, bright, dim, danger) = (
             c.primary,
@@ -54,13 +56,13 @@ impl Launcher {
         let start = cx.listener(|this, _: &ClickEvent, window, cx| this.play(window, cx));
         match &self.play {
             PlayState::Idle if ready => reachable(base, cx)
-                .bg(accent)
+                .bg(accent.blend(bright.opacity(over)))
+                .on_hover(on_hover)
                 .text_color(ink)
                 .cursor_pointer()
-                .hover(move |style| style.bg(bright))
                 .active(|style| style.opacity(0.88))
                 .on_click(start)
-                .child(word(t(Msg::Play), 26.))
+                .child(word(t(Msg::Play), 26. + 1.5 * over))
                 .into_any_element(),
             PlayState::Idle => base
                 .child(plate(cx).text_color(dim).child(word(t(Msg::Play), 26.)))
@@ -75,7 +77,7 @@ impl Launcher {
                                 .truncate()
                                 .child(label.clone()),
                         )
-                        .child(bar("play-progress", *progress, accent, cx)),
+                        .child(bar("play-progress", *progress, accent, window, cx)),
                 )
                 .into_any_element(),
             PlayState::Running => base

@@ -24,6 +24,8 @@ Notable changes to Relic. The format follows
 - The launcher is redrawn: a landscape and a floating island for each of the
   five scenes in place of the animated shaft, large type, rounded panels and
   one typeface, Rubik.
+- The launcher moves: servers unfold, islands drift, the landscape, the buttons
+  and the progress bar glide from one state to the next.
 - The figure on the skin screen is smooth, and at rest costs nothing to show.
 - The launcher no longer needs the Visual C++ runtime on Windows, and the
   Linux build runs on Debian 12 and Ubuntu 22.04.

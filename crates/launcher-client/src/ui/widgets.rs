@@ -12,6 +12,7 @@ use gpui_kit::{
 };
 
 use super::icon::{AnimatedIcon, IconName};
+use super::motion::{glide, glide_for};
 
 /// The corner of a panel. What lies inside one is rounder by less: this,
 /// less the space around it.
@@ -146,7 +147,14 @@ pub fn round_button(
 }
 
 /// A progress bar. Without a known share, a piece slides along it.
-pub fn bar(id: impl Into<ElementId>, done: Option<f32>, fill: Hsla, cx: &App) -> Div {
+pub fn bar(
+    id: impl Into<ElementId>,
+    done: Option<f32>,
+    fill: Hsla,
+    window: &mut Window,
+    cx: &mut App,
+) -> Div {
+    let id = id.into();
     let track = div()
         .relative()
         .w_full()
@@ -157,10 +165,14 @@ pub fn bar(id: impl Into<ElementId>, done: Option<f32>, fill: Hsla, cx: &App) ->
     let piece = div().h_full().rounded_full().bg(fill);
     match done {
         // Never shorter than it is tall, so that it stays round.
-        Some(done) => track.child(piece.min_w(px(8.)).w(relative(done.clamp(0., 1.)))),
+        Some(done) => {
+            // Steps of the work are uneven; the bar runs through them.
+            let done = glide_for(id, done.clamp(0., 1.), 0.5, window, cx);
+            track.child(piece.min_w(px(8.)).w(relative(done)))
+        }
         None => track.child(
             piece.absolute().top_0().w(relative(0.3)).with_animation(
-                id.into(),
+                id,
                 Animation::new(std::time::Duration::from_millis(1400))
                     .repeat()
                     .with_easing(gpui_kit::ease_in_out),
@@ -447,14 +459,16 @@ impl Toggle {
 }
 
 impl RenderOnce for Toggle {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let c = &cx.theme().colors;
-        let (track, knob) = if self.on {
-            (c.primary, c.primary_foreground)
-        } else {
-            (c.foreground.opacity(0.18), c.foreground)
-        };
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let on = self.on;
+        let at = glide(self.id.clone(), if on { 1. } else { 0. }, window, cx);
+        let c = &cx.theme().colors;
+        let track = c.foreground.opacity(0.18);
+        let knob = if at > 0.5 {
+            c.primary_foreground
+        } else {
+            c.foreground
+        };
         reachable(div().id(self.id), cx)
             .h_flex()
             .flex_none()
@@ -462,10 +476,9 @@ impl RenderOnce for Toggle {
             .h(px(26.))
             .p(px(4.))
             .rounded_full()
-            .bg(track)
+            .bg(track.blend(c.primary.opacity(at)))
             .cursor_pointer()
-            .when(on, |el| el.justify_end())
-            .child(div().size(px(18.)).rounded_full().bg(knob))
+            .child(div().ml(px(18. * at)).size(px(18.)).rounded_full().bg(knob))
             .when_some(self.on_change, |el, on_change| {
                 el.on_click(move |_, window, cx| on_change(&!on, window, cx))
             })

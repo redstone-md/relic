@@ -1,20 +1,26 @@
 //! The island: one server at a time. Its name fills the width of the
 //! window and its piece of land floats in front of it.
 
+use std::f32::consts::TAU;
+
 use gpui_kit::component::StyledExt;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, Window, div, img, px};
 
-use super::super::app::Launcher;
+use super::super::app::{Launcher, PlayState};
 use super::super::art;
 use super::super::chrome::HEIGHT as TITLE_BAR;
 use super::super::icon::IconName;
+use super::super::motion::{arrive, clock, glide};
 use super::super::widgets::{EDGE, paper, round_button, shade, title};
 use super::parts::one_line;
 use super::play::PLAY_HEIGHT;
 
 /// How wide the columns beside PLAY are.
 const SIDE: f32 = 270.;
+/// How far the island rises and sinks, and the seconds that takes.
+const RISE: f32 = 7.;
+const DRIFT: f32 = 6.;
 
 impl Launcher {
     /// The server `step` places on from the chosen one, around the end.
@@ -45,7 +51,7 @@ impl Launcher {
     }
 
     /// Which of the servers this one is.
-    fn dots(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn dots(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let chosen = self.selected().map(|i| i.id.clone());
         div()
             .h_flex()
@@ -54,12 +60,13 @@ impl Launcher {
             .children(self.instances().iter().enumerate().map(|(ix, instance)| {
                 let id = instance.id.clone();
                 let on = chosen.as_deref() == Some(id.as_str());
+                let at = glide(("dot", ix), if on { 1. } else { 0. }, window, cx);
                 div()
                     .id(("dot", ix))
                     .h(px(8.))
-                    .w(px(if on { 24. } else { 8. }))
+                    .w(px(8. + 16. * at))
                     .rounded_full()
-                    .bg(paper().opacity(if on { 1. } else { 0.4 }))
+                    .bg(paper().opacity(0.4 + 0.6 * at))
                     .cursor_pointer()
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.select(id.clone(), window, cx);
@@ -73,6 +80,7 @@ impl Launcher {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let whose = self.selected().map(|i| i.id.clone()).unwrap_or_default();
         let many = self.instances().len() > 1;
         let name = self.chosen_name();
         let view = window.viewport_size();
@@ -85,22 +93,36 @@ impl Launcher {
             .items_start()
             .justify_center()
             .px(EDGE)
-            .child(
+            .child(arrive(
                 title(name, size)
                     .text_center()
                     .text_color(paper().opacity(0.95))
                     .whitespace_nowrap(),
-            );
+                format!("name-{whose}"),
+                0,
+                (40. * self.heading, 0.),
+            ));
         // The island covers the feet of a large name and clears a small one;
         // its tip ends above the dots.
         let top = size * 0.34;
         let side = f32::from(view.height) - TITLE_BAR - PLAY_HEIGHT - 52. - top;
-        let isle = layer().h_flex().items_start().justify_center().child(
-            img(art::of(self.scene()).isle.clone())
-                .flex_none()
-                .mt(px(top))
-                .size(px(side)),
-        );
+        // It drifts while someone may be looking: not behind other windows,
+        // and not next to a running game.
+        let watched = window.is_window_active() && !matches!(self.play, PlayState::Running);
+        let drift = (clock("drift", watched, window, cx) * TAU / DRIFT).sin() * RISE;
+        let isle = layer()
+            .h_flex()
+            .items_start()
+            .justify_center()
+            .pt(px(top + drift))
+            .child(arrive(
+                img(art::of(self.scene()).isle.clone())
+                    .flex_none()
+                    .size(px(side)),
+                format!("isle-{whose}"),
+                0,
+                (140. * self.heading, 0.),
+            ));
         let arrows = many.then(|| {
             layer()
                 .h_flex()
@@ -123,8 +145,8 @@ impl Launcher {
             .flex_none()
             .w(px(248.))
             .gap_4()
-            .when(many, |el| el.child(self.dots(cx)))
-            .child(self.play_button(cx));
+            .when(many, |el| el.child(self.dots(window, cx)))
+            .child(self.play_button(window, cx));
         let news = div()
             .flex_none()
             .w(px(SIDE))

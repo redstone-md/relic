@@ -15,11 +15,14 @@ use gpui_kit::{
     ScrollHandle, SharedString, Subscription, Window, div,
 };
 use image::RgbaImage;
-use relic_proto::{Handshake, InstanceInfo, Manifest, NewsItem, Palette, RegistrationPolicy};
+use relic_proto::{
+    Handshake, InstanceInfo, Manifest, NewsItem, Palette, RegistrationPolicy, Scene,
+};
 
 use super::doll::Doll;
 use super::figure;
 use super::look::Look;
+use super::motion::arrive;
 use super::theme;
 use crate::backend::api::{self, Account, Client, Texture};
 use crate::backend::game::{self, Launch};
@@ -241,6 +244,10 @@ pub struct Launcher {
     keys: FocusHandle,
     /// The large picture shown before the one in view, to fade from.
     pub(super) before: Option<Arc<Image>>,
+    /// The scene of that picture.
+    pub(super) scene_before: Scene,
+    /// Which way the last choice of a server went: 1 is on, -1 is back.
+    pub(super) heading: f32,
     /// The player's figure on the skin screen.
     pub(super) doll: Entity<Doll>,
     pub(super) play: PlayState,
@@ -352,6 +359,8 @@ impl Launcher {
             followed: None,
             keys: cx.focus_handle(),
             before: None,
+            scene_before: Scene::default(),
+            heading: 1.,
             doll,
             play: PlayState::Idle,
             newer: None,
@@ -1332,7 +1341,11 @@ impl Launcher {
         if matches!(self.play, PlayState::Working { .. } | PlayState::Running) {
             return;
         }
+        let place = |id: &str| self.instances().iter().position(|i| i.id == id);
+        let chosen = self.selected().and_then(|i| place(&i.id));
+        self.heading = if place(&instance) < chosen { -1. } else { 1. };
         self.before = Some(self.view());
+        self.scene_before = self.scene();
         if let Some(server) = &mut self.config.server {
             server.instance = Some(instance);
         }
@@ -1472,7 +1485,12 @@ impl Render for Launcher {
                     .v_flex()
                     .size_full()
                     .child(self.title_bar(window, cx))
-                    .child(div().flex_1().min_h_0().w_full().child(screen)),
+                    .child(arrive(
+                        div().flex_1().min_h_0().w_full().child(screen),
+                        SharedString::from(format!("screen-{:?}", self.screen)),
+                        0,
+                        (0., 14.),
+                    )),
             )
     }
 }
