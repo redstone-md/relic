@@ -6,7 +6,7 @@ Notable changes to Relic. The format follows
 
 ## [Unreleased]
 
-## [0.0.7] - 2026-12-26
+## [0.1.0] - 2026-12-26
 
 ### Added
 
@@ -78,6 +78,6 @@ The first public release.
   modpack by hash, starts the game and updates itself from signed releases.
 - Docker image, systemd unit and release builds signed with minisign.
 
-[Unreleased]: https://github.com/redstone-md/relic/compare/v0.0.7...HEAD
-[0.0.7]: https://github.com/redstone-md/relic/compare/v0.0.6...v0.0.7
+[Unreleased]: https://github.com/redstone-md/relic/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/redstone-md/relic/compare/v0.0.6...v0.1.0
 [0.0.1]: https://github.com/redstone-md/relic/releases/tag/v0.0.1
