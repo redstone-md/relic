@@ -98,7 +98,7 @@ export function MediaField({
           src={value}
           alt=""
           referrerPolicy="no-referrer"
-          className="max-h-32 max-w-full justify-self-start border object-contain"
+          className="max-h-32 max-w-full justify-self-start rounded-xl border object-contain"
         />
       )}
     </Field>

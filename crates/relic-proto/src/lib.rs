@@ -381,20 +381,20 @@ pub struct InstanceInfo {
     pub build_id: Uuid,
 }
 
-/// Which of the launcher's built-in animated scenes stands behind a modpack.
+/// Which of the launcher's built-in landscapes stands behind a modpack.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Scene {
-    /// A stone mine shaft with gold and diamonds.
+    /// A lantern-lit mine with gold in its walls.
     #[default]
     Mine,
-    /// The same shaft far down, in deepslate.
+    /// A crystal cave far down.
     Deep,
-    /// A tunnel through trees.
+    /// A river valley with a cabin in the trees.
     Forest,
-    /// Sand and gravel.
+    /// Sand, palms and red mesas.
     Desert,
-    /// Snow and stone.
+    /// A snowy valley at dusk.
     Snow,
 }
 

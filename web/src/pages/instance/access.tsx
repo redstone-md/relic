@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { ErrorNote, Help, Loading, Tile, TileLabel } from "@/components/common";
+import { PlayerHead } from "@/components/head/player-head";
 import { Icon, type IconName } from "@/components/icon";
 import { StartPrompt } from "@/components/power";
 import { Button } from "@/components/ui/button";
@@ -144,7 +145,7 @@ function ListTile({
         <div className="grid gap-1">
           <div className="flex items-center gap-3">
             <TileLabel icon={icon}>{title}</TileLabel>
-            <span className="font-pixel text-xs tabular">{count}</span>
+            <span className="text-sm font-semibold tabular">{count}</span>
           </div>
           <p className="text-sm text-muted-foreground">{note}</p>
         </div>
@@ -152,11 +153,11 @@ function ListTile({
       </div>
       {form}
       {count === 0 ? (
-        <p className="border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
           {empty}
         </p>
       ) : (
-        <ul className="grid max-h-80 content-start overflow-y-auto border">{children}</ul>
+        <ul className="grid max-h-80 content-start overflow-y-auto rounded-xl border">{children}</ul>
       )}
     </Tile>
   );
@@ -164,19 +165,23 @@ function ListTile({
 
 function Row({
   title,
+  player = false,
   note,
   onRemove,
   removeLabel,
   busy,
 }: {
   title: string;
+  /** Whether the title is a player, who has a head to show. */
+  player?: boolean;
   note?: string;
   onRemove: () => void;
   removeLabel: string;
   busy: boolean;
 }) {
   return (
-    <li className="flex items-center gap-3 border-b px-3 py-2 last:border-b-0">
+    <li data-gaze className="flex items-center gap-3 border-b px-3 py-2 last:border-b-0">
+      {player && <PlayerHead name={title} />}
       <div className="min-w-0 flex-1">
         <p className="truncate font-mono text-sm">{title}</p>
         {note && <p className="truncate text-xs text-muted-foreground">{note}</p>}
@@ -328,6 +333,7 @@ function Whitelist({ instance, access }: { instance: Instance; access: Access })
         <Row
           key={entry.uuid}
           title={entry.name}
+          player
           busy={busy}
           removeLabel={t("Take {name} off the whitelist", { name: entry.name })}
           onRemove={() =>
@@ -386,6 +392,7 @@ function Operators({ instance, access }: { instance: Instance; access: Access })
         <Row
           key={entry.uuid}
           title={entry.name}
+          player
           note={t("Level {level}", { level: entry.level })}
           busy={busy}
           removeLabel={t("Take operator rights from {name}", { name: entry.name })}
@@ -442,6 +449,7 @@ function Bans({ instance, access }: { instance: Instance; access: Access }) {
         <Row
           key={entry.uuid}
           title={entry.name}
+          player
           note={entry.reason}
           busy={busy}
           removeLabel={t("Lift the ban of {name}", { name: entry.name })}
@@ -525,7 +533,7 @@ function Online({ instance, access }: { instance: Instance; access: Access }) {
       <div className="flex items-center gap-3">
         <TileLabel icon="users">{t("Online now")}</TileLabel>
         {access.live && (
-          <span className="font-pixel text-xs tabular">
+          <span className="text-sm font-semibold tabular">
             {runtime.players.length} / {runtime.players_max}
           </span>
         )}
@@ -541,7 +549,12 @@ function Online({ instance, access }: { instance: Instance; access: Access }) {
       ) : (
         <ul className="grid gap-(--frame) sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {runtime.players.map((name) => (
-            <li key={name} className="flex items-center gap-1 border py-1 pr-1 pl-3">
+            <li
+              key={name}
+              data-gaze
+              className="flex items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3"
+            >
+              <PlayerHead name={name} />
               <span className="min-w-0 flex-1 truncate font-mono text-sm">{name}</span>
               <Button
                 variant="ghost"

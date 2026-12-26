@@ -1,0 +1,153 @@
+/** Small pictures drawn pixel by pixel for choices of the game. The letters stand for these colours. */
+const PALETTE: Record<string, string> = {
+  k: "#15171c",
+  w: "#f4f4f6",
+  s: "#c9ced8",
+  g: "#8b93a1",
+  d: "#5a6170",
+  r: "#e0524b",
+  R: "#a8322f",
+  y: "#f6c945",
+  o: "#d98a2b",
+  l: "#6bcf62",
+  G: "#3f9a48",
+  D: "#2a6b36",
+  b: "#8a5a35",
+  B: "#5f3c23",
+  c: "#5cc6e8",
+  C: "#2f7fb8",
+  p: "#b48af0",
+  P: "#7a55c4",
+};
+
+const PICTURES = {
+  peaceful: [
+    "............",
+    "...rr.rr....",
+    "..rRrrrRr...",
+    "..rrryrrr...",
+    "...rryrr....",
+    "..rrryrrr...",
+    "..rRrrrRr...",
+    "...rrDrr....",
+    ".ll..D..ll..",
+    "..llGDGll...",
+    "....GDG.....",
+    "............",
+  ],
+  easy: [
+    "............",
+    "............",
+    "..llllllll..",
+    ".llllllllll.",
+    ".lGGllllGGl.",
+    ".lkGllllkGl.",
+    ".llllllllll.",
+    ".lllGGGGlll.",
+    ".lllGDDGlll.",
+    ".GllllllllG.",
+    "..GGGGGGGG..",
+    "............",
+  ],
+  normal: [
+    "..........ss",
+    ".........sws",
+    "........sws.",
+    ".......sws..",
+    "......sws...",
+    ".d...sws....",
+    ".dd.sws.....",
+    "..ddws......",
+    "...dd.......",
+    "..bBdd......",
+    ".bB..dd.....",
+    "bB..........",
+  ],
+  hard: [
+    "............",
+    "..wwwwwwww..",
+    ".wwwwwwwwww.",
+    ".wwwwwwwwww.",
+    ".wkkkwwkkkw.",
+    ".wkRkwwkRkw.",
+    ".wkkkwwkkkw.",
+    ".wwwwkkwwww.",
+    "..wwwwwwww..",
+    "..wkwkwkws..",
+    "..ssssssss..",
+    "............",
+  ],
+  survival: [
+    "............",
+    "...ssssss...",
+    "..swwwwwss..",
+    "......bBwss.",
+    ".....bB..ws.",
+    "....bB...ws.",
+    "...bB....ws.",
+    "..bB.....ws.",
+    ".bB......s..",
+    "bB..........",
+    "............",
+    "............",
+  ],
+  creative: [
+    ".....ll.....",
+    "...llllll...",
+    ".llllGllllG.",
+    "llGllllllGll",
+    "bGllllllGGBB",
+    "bbbGllGGBBBB",
+    "bbbbbGBBBBBB",
+    "bbbobbBBBDBB",
+    "bobbbbBBBBBB",
+    "bbbbbbBBDBBB",
+    "..bbobBBBB..",
+    "....bbBB....",
+  ],
+  adventure: [
+    "....yyyy....",
+    "..yyooooyy..",
+    ".yowwwwwwoy.",
+    ".yowwwwrwoy.",
+    "yowwwwrrwwoy",
+    "yowwwkrwwwoy",
+    "yowwwskwwwoy",
+    "yowwsswwwwoy",
+    ".yowswwwwoy.",
+    ".yowwwwwwoy.",
+    "..yyooooyy..",
+    "....yyyy....",
+  ],
+  spectator: [
+    "............",
+    "............",
+    "...pppppp...",
+    ".ppwwwwwwpp.",
+    "ppwwcCCcwwpp",
+    "pwwwCkkCwwwp",
+    "pwwwCkwCwwwp",
+    "ppwwcCCcwwpp",
+    ".ppwwwwwwpp.",
+    "...pppppp...",
+    "............",
+    "............",
+  ],
+} as const;
+
+export type PictureName = keyof typeof PICTURES;
+export const isPicture = (name: string): name is PictureName => Object.hasOwn(PICTURES, name);
+
+export function PixelArt({ name, className }: { name: PictureName; className?: string }) {
+  return (
+    <svg viewBox="0 0 12 12" shapeRendering="crispEdges" className={className} aria-hidden="true">
+      {PICTURES[name].flatMap((row, y) =>
+        [...row].map((char, x) =>
+          char === "." ? null : (
+            <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={PALETTE[char]} />
+          ),
+        ),
+      )}
+    </svg>
+  );
+}

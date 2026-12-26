@@ -1,0 +1,62 @@
+/* A player's head cut out of a whole skin with CSS alone. `--head` is the edge,
+   a multiple of 8, so every pixel of the skin stays a square. */
+.head {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--head);
+  height: var(--head);
+}
+.head-side {
+  position: absolute;
+  inset: 0;
+  background-image: var(--skin);
+  /* Skins are 64x64, or 64x32 in the old format; the head is in one place in both. */
+  background-size: calc(var(--head) * 8) auto;
+  background-position: calc(var(--col) * var(--head) * -1) calc(var(--row) * var(--head) * -1);
+  image-rendering: pixelated;
+}
+/* Seen from the front only, the hat lies a little larger over the head. */
+.head > .head-side {
+  border-radius: 12%;
+}
+.head > .head-side:first-child {
+  background-color: var(--muted);
+}
+.head-turned {
+  rotate: 180deg;
+}
+
+.head-stage {
+  perspective: calc(var(--head) * 4.5);
+}
+.head-cube,
+.head-cube > span {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.head-cube {
+  /* Smaller than the flat head, so the hat and the corners stay inside the same box. */
+  transform: scale3d(0.78, 0.78, 0.78) rotateX(var(--pitch, -10deg)) rotateY(var(--yaw, 24deg));
+  transition: transform 0.18s ease-out;
+}
+.head-cube > .head-hat {
+  transform: scale3d(1.125, 1.125, 1.125);
+}
+.head-cube .head-side {
+  transform: var(--turn) translateZ(calc(var(--head) / 2));
+}
+.head-cube > .head-base .head-side {
+  backface-visibility: hidden;
+}
+/* Light from above and in front, as the game shades blocks. */
+.head-shade {
+  filter: brightness(var(--light));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .head-cube {
+    transition: none;
+  }
+}

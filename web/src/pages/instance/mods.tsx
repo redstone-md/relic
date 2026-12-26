@@ -247,7 +247,7 @@ export function ModsTab({ instance }: { instance: Instance }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-background px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-tile bg-background px-5 py-4">
         <Tabs value={kind} onValueChange={(next) => setKind(next as "mods" | "packs")}>
           <TabsList>
             <TabsTrigger value="mods">{t("Mods")}</TabsTrigger>

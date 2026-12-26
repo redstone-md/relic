@@ -12,6 +12,19 @@ language-auto = Auto
 language-follows-system = Auto, { $name }
 
 
+## Looks
+
+look = Look
+look-in-use = In use
+look-panorama = Panorama
+look-panorama-hint = The landscape fills the window, servers are cards along the bottom.
+look-shelf = Shelf
+look-shelf-hint = Every server is a tall picture, the chosen one opens up.
+look-island = Island
+look-island-hint = One server at a time, with its island in the middle.
+look-library = Library
+look-library-hint = A calm list on the left, the chosen server beside it.
+
 ## Connecting and signing in
 
 connect-hint = Enter the address of the server you play on.
@@ -60,8 +73,6 @@ game-with-loader = Minecraft { $version } with { $loader }
 online-playing = Online, { $online } of { $max } playing
 nothing-to-play = This server has nothing to play yet.
 servers = Servers
-server = Server
-playing-now = playing now
 mods =
     { $count ->
         [one] { $count } mod
@@ -75,6 +86,7 @@ play = PLAY
 playing = PLAYING
 try-again = TRY AGAIN
 restart-to-update = Restart to use Relic { $version }
+update-released = Relic { $version } is out
 
 ## Skin
 

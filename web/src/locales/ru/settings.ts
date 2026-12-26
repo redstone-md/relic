@@ -57,17 +57,11 @@ export default {
   "{label} colour picker": "{label}: выбор цвета",
   "{label} hex value": "{label}: hex-код",
   Logo: "Логотип",
-  "PNG or WebP, https.": "PNG или WebP, https.",
   "Background image": "Фоновая картинка",
-  "Wide, https.": "Широкая, https.",
   "Font file": "Файл шрифта",
-  "TTF or OTF, https.": "TTF или OTF, https.",
   Preview: "Предпросмотр",
   "Your server": "Ваш сервер",
   "Season two opens Friday": "Второй сезон стартует в пятницу",
-  "New world, updated modpack. The launcher downloads only what changed.":
-    "Новый мир, обновлённая сборка. Лаунчер скачает только то, что изменилось.",
-  "12 players online": "12 игроков онлайн",
   PLAY: "ИГРАТЬ",
 
   // Settings: launcher links
@@ -103,9 +97,6 @@ export default {
   "Edit post": "Изменить запись",
   "Shown on the home screen of every launcher.": "Показывается на главном экране каждого лаунчера.",
   Title: "Заголовок",
-  "Image address": "Адрес картинки",
-  "Optional. An https link to a picture for the post.":
-    "Необязательно. Ссылка https на картинку для записи.",
   Publish: "Опубликовать",
   "Post updated": "Запись обновлена",
   "Post published": "Запись опубликована",

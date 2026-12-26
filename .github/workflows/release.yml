@@ -1,7 +1,8 @@
 name: Release
 
-# Pushing a tag like v0.2.0 builds every binary, signs each with minisign and
-# publishes a GitHub release. Launchers in the field update from it.
+# Pushing a tag like v0.2.0 builds every binary, packs the launcher into
+# installers, signs it all with minisign and publishes a GitHub release.
+# Launchers in the field update from it.
 #
 # Secrets:
 #   MINISIGN_SECRET_KEY  contents of a key made with `minisign -G -W`
@@ -43,36 +44,25 @@ jobs:
           name: web-dist
           path: web/dist
 
-  build:
+  launcher:
+    uses: ./.github/workflows/launcher.yml
+
+  daemon:
     needs: web
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { package: admin-core, bin: admin-core, os: ubuntu-latest, name: relic-admin-linux-x86_64 }
-          - { package: admin-core, bin: admin-core, os: ubuntu-24.04-arm, name: relic-admin-linux-aarch64 }
-          - { package: admin-core, bin: admin-core.exe, os: windows-latest, name: relic-admin-windows-x86_64.exe }
-          - { package: launcher-client, bin: relic-launcher, os: ubuntu-latest, name: relic-launcher-linux-x86_64 }
-          - { package: launcher-client, bin: relic-launcher.exe, os: windows-latest, name: relic-launcher-windows-x86_64.exe }
-          - { package: launcher-client, bin: relic-launcher, os: macos-latest, name: relic-launcher-macos-aarch64 }
-          - { package: launcher-client, bin: relic-launcher, os: macos-15-intel, name: relic-launcher-macos-x86_64 }
+          - { bin: admin-core, os: ubuntu-latest, name: relic-admin-linux-x86_64 }
+          - { bin: admin-core, os: ubuntu-24.04-arm, name: relic-admin-linux-aarch64 }
+          - { bin: admin-core.exe, os: windows-latest, name: relic-admin-windows-x86_64.exe }
     runs-on: ${{ matrix.os }}
-    env:
-      RELIC_UPDATE_REPO: ${{ github.repository }}
-      RELIC_UPDATE_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: web-dist
           path: web/dist
-      - name: Linux libraries the launcher links against
-        if: runner.os == 'Linux' && matrix.package == 'launcher-client'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
-            libxcb1-dev libfontconfig-dev libasound2-dev libdbus-1-dev libssl-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -84,7 +74,7 @@ jobs:
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
           test "v$version" = "$GITHUB_REF_NAME" || {
             echo "tag $GITHUB_REF_NAME does not match Cargo version $version"; exit 1; }
-      - run: cargo build --release --locked -p ${{ matrix.package }}
+      - run: cargo build --release --locked -p admin-core
       - shell: bash
         run: |
           mkdir out
@@ -96,7 +86,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: build
+    needs: [daemon, launcher]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -118,7 +108,10 @@ jobs:
           for file in relic-*; do
             minisign -S -s "$key" -m "$file" -t "$file $GITHUB_REF_NAME"
           done
-          sha256sum relic-* > SHA256SUMS
+          # What install.sh downloads next to the launcher itself.
+          cp ../packaging/linux/install.sh ../packaging/linux/relic-launcher.desktop .
+          cp ../packaging/icons/relic.svg relic-launcher.svg
+          sha256sum relic-* install.sh > SHA256SUMS
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

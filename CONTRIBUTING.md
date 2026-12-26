@@ -30,7 +30,7 @@ CI runs these on Linux, Windows and macOS, with warnings treated as errors:
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets
 cargo test --workspace
-cd web && pnpm build
+cd web && pnpm test && pnpm build
 ```
 
 Tests marked `#[ignore = "network"]` download real game files. They are not
@@ -46,8 +46,17 @@ means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
 - Every string a person reads exists in English and Russian: the panel keeps
   its translations in `web/src/locales`, the launcher in
   `crates/launcher-client/locales`.
-- Interface copy is plain and in sentence case. The panel and the launcher
-  use square corners throughout.
+- Interface copy is plain and in sentence case. The panel takes its colors,
+  corners and gaps from the tokens in `web/src/index.css`, the launcher from
+  `ui/widgets.rs`.
+- The launcher has four looks (`crates/launcher-client/src/ui/look.rs`). They
+  share the parts in `ui/home/parts.rs`; look at a change there in each, with
+  a light and a dark palette.
+- The launcher's landscapes are rendered by `packaging/art`. Change a scene
+  there and render it again; do not edit the pictures. The panel shows the same
+  files through the `@art` alias.
+- Installers live in `packaging/`. A pull request that touches them runs
+  `.github/workflows/launcher.yml`, which builds and tries every one.
 - A change to the protocol between daemon and launcher goes into
   `relic-proto` and stays compatible with launchers already in the field.
 

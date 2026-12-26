@@ -96,6 +96,37 @@ fn pick(release: Release, repo: &str, asset: &str, current: &Version) -> Option<
     })
 }
 
+/// The page a player downloads `update` from by hand.
+pub fn page(update: &Update) -> Option<String> {
+    let (repo, _) = source()?;
+    Some(format!(
+        "https://github.com/{repo}/releases/tag/{}",
+        update.tag
+    ))
+}
+
+/// Whether the launcher may replace its own executable. It may not when a
+/// package manager put it in a system folder, or when it runs straight from
+/// a mounted disk image.
+pub fn can_install() -> bool {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.canonicalize().ok())
+        .and_then(|exe| exe.parent().map(writable))
+        .unwrap_or(false)
+}
+
+/// Whether files can be made in `dir`. Permission bits do not tell the whole
+/// story, a read-only disk for one, so this makes a file and drops it.
+fn writable(dir: &Path) -> bool {
+    let probe = dir.join(format!(".relic-{}", std::process::id()));
+    let made = fs_err::File::create_new(&probe).is_ok();
+    if made {
+        let _ = fs_err::remove_file(&probe);
+    }
+    made
+}
+
 /// Checks `binary` against its minisign signature. The signed comment has
 /// to name this very file and release, so that a genuine signature of an
 /// older or different build cannot be passed off as this one.
@@ -280,6 +311,14 @@ mod tests {
             pick(release("v0.3.0", &elsewhere), "o/r", "app", &current),
             None
         );
+    }
+
+    #[test]
+    fn a_folder_is_writable_when_a_file_can_be_made_in_it() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(writable(dir.path()));
+        assert_eq!(fs_err::read_dir(dir.path()).unwrap().count(), 0);
+        assert!(!writable(&dir.path().join("missing")));
     }
 
     #[test]
