@@ -5,10 +5,16 @@ import { defineConfig } from "vite";
 
 const daemon = process.env.RELIC_DEV_API ?? "http://127.0.0.1:8080";
 
+const ART = path.resolve(__dirname, "../crates/launcher-client/assets/art");
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+      // The launcher's landscapes; the panel shows the same ones.
+      "@art": ART,
+    },
   },
   build: {
     outDir: "dist",
@@ -16,6 +22,7 @@ export default defineConfig({
     assetsDir: "assets",
   },
   server: {
+    fs: { allow: [__dirname, ART] },
     proxy: {
       // The daemon compares Origin with Host, so the Host header of the
       // browser has to survive the proxy.

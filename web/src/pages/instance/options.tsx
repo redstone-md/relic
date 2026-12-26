@@ -139,15 +139,15 @@ function Motd({
         </p>
       </div>
 
-      <div className="flex gap-3 bg-console p-3 text-console-foreground">
-        <div className="grid size-16 shrink-0 place-items-center bg-black/40">
+      <div className="flex gap-3 rounded-xl bg-console p-3 text-console-foreground">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/40">
           {icon ? (
             <img src={icon} alt="" className="size-16 [image-rendering:pixelated]" />
           ) : (
             <Icon name="server" size={24} className="opacity-50" />
           )}
         </div>
-        <div className="grid min-w-0 flex-1 content-start gap-1.5 font-pixel text-[10px] leading-4">
+        <div className="grid min-w-0 flex-1 content-start gap-1 font-mono text-xs leading-5">
           <p className="truncate text-white">{instance.name}</p>
           {lines.map((line, index) => (
             <p key={index} className="min-h-4 truncate whitespace-pre">
@@ -181,7 +181,7 @@ function Motd({
               aria-label={t(name)}
               onClick={() => insert(code)}
               style={{ backgroundColor: hex }}
-              className="size-6 cursor-pointer border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="size-7 cursor-pointer rounded-full border transition-transform hover:scale-110 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           ))}
         </div>
@@ -267,7 +267,7 @@ function ServerIcon({ instance, icon }: { instance: Instance; icon: string | nul
         </p>
       </div>
       <div className="flex items-center gap-4">
-        <div className="grid size-24 shrink-0 place-items-center border bg-console text-console-foreground">
+        <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border bg-console text-console-foreground">
           {icon ? (
             <img src={icon} alt={t("Current icon")} className="size-24 [image-rendering:pixelated]" />
           ) : (
@@ -412,7 +412,7 @@ function PropertyTile({
       : spec.fallback;
 
   return (
-    <Tile className={cn("gap-2 p-4", changed && "shadow-[inset_2px_0_0_var(--primary)]")}>
+    <Tile className={cn("gap-2 p-4", changed && "ring-2 ring-primary ring-inset")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-medium">{t(spec.title)}</h3>
@@ -460,7 +460,7 @@ function FilterButton({
       onClick={onClick}
       className={cn(
         "h-8 cursor-pointer px-3 text-sm whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-        active && "bg-secondary text-foreground",
+        active && "rounded-lg bg-secondary text-foreground",
       )}
     >
       {children}
@@ -559,11 +559,11 @@ export function OptionsTab({ instance }: { instance: Instance }) {
         <ServerIcon instance={instance} icon={icon} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-background px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-tile bg-background px-5 py-4">
         <div className="relative w-full max-w-xs">
           <Icon
             name="search"
-            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             type="search"
@@ -571,7 +571,7 @@ export function OptionsTab({ instance }: { instance: Instance }) {
             placeholder={t("Search settings")}
             aria-label={t("Search settings")}
             onChange={(event) => setSearch(event.target.value)}
-            className="pl-8"
+            className="pl-10"
           />
         </div>
         <div className="flex flex-wrap gap-1">
@@ -587,7 +587,7 @@ export function OptionsTab({ instance }: { instance: Instance }) {
       </div>
 
       {file.data === null && (
-        <p className="bg-background px-5 py-3 text-sm text-muted-foreground">
+        <p className="rounded-tile bg-background px-5 py-4 text-sm text-muted-foreground">
           {t(
             "The server has not started yet, so it has no settings file. What you save here is what it starts with.",
           )}
@@ -595,7 +595,7 @@ export function OptionsTab({ instance }: { instance: Instance }) {
       )}
 
       {shown.length === 0 ? (
-        <p className="bg-background px-5 py-10 text-center text-sm text-muted-foreground">
+        <p className="rounded-tile bg-background px-5 py-10 text-center text-sm text-muted-foreground">
           {t("No setting matches “{query}”", { query: search.trim() })}
         </p>
       ) : (
@@ -603,7 +603,7 @@ export function OptionsTab({ instance }: { instance: Instance }) {
           .filter((id) => shown.some((spec) => spec.group === id))
           .map((id) => (
             <section key={id} className="grid gap-(--frame)">
-              <h2 className="bg-background px-5 py-2.5 font-pixel text-xs leading-5">
+              <h2 className="px-1 pt-4 text-xl font-bold">
                 {groupName(id)}
               </h2>
               <div className="grid gap-(--frame) sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -623,7 +623,12 @@ export function OptionsTab({ instance }: { instance: Instance }) {
           ))
       )}
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t bg-background px-5 py-3 shadow-[0_calc(var(--frame)*-1)_0_var(--canvas)]">
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3 rounded-tile border bg-popover px-5 py-3",
+          draft.size > 0 && "sticky bottom-3 z-10 shadow-lifted",
+        )}
+      >
         <p className="text-sm text-muted-foreground">
           {draft.size === 0
             ? t("No unsaved changes")

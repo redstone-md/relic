@@ -17,12 +17,26 @@ import { message } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** One cell of a bento grid. The lines between cells are the board showing through. */
+/** The foot of a form. It follows the window while there is something to save. */
+export function SaveBar({ dirty, children }: { dirty: boolean; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-3 rounded-tile border bg-popover px-5 py-3 md:col-span-6",
+        dirty && "sticky bottom-3 z-10 shadow-lifted",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** One slab of a page. The canvas shows between them. */
 export function Tile({ className, ...props }: ComponentProps<"section">) {
   return (
     <section
       className={cn(
-        "relative flex min-w-0 flex-col bg-background p-5 text-foreground",
+        "relative flex min-w-0 flex-col rounded-tile bg-background p-6 text-foreground",
         className,
       )}
       {...props}
@@ -51,7 +65,7 @@ export function PageHeader({
   return (
     <header className="mb-2 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="truncate font-pixel text-base leading-7">{title}</h1>
+        <h1 className="truncate text-3xl leading-10 font-extrabold tracking-tight">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -93,7 +107,7 @@ export function Empty({
   return (
     <div
       data-icon-trigger
-      className="flex flex-col items-center justify-center gap-2 bg-background px-6 py-14 text-center"
+      className="flex flex-col items-center justify-center gap-2 rounded-tile bg-background px-6 py-16 text-center"
     >
       <Icon name={icon} size={28} className="text-muted-foreground" appear />
       <p className="font-medium">{title}</p>
@@ -105,7 +119,7 @@ export function Empty({
 export function Loading({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center justify-center gap-2 bg-background py-16 text-sm text-muted-foreground">
+    <div className="flex items-center justify-center gap-2 rounded-tile bg-background py-16 text-sm text-muted-foreground">
       <Icon name="spinner" active />
       {label ?? t("Loading")}
     </div>
@@ -114,7 +128,7 @@ export function Loading({ label }: { label?: string }) {
 
 export function ErrorNote({ error }: { error: unknown }) {
   return (
-    <div className="flex items-start gap-2 border-l-2 border-destructive bg-background px-4 py-3 text-sm text-destructive">
+    <div className="flex items-start gap-2 rounded-xl bg-destructive/12 px-4 py-3 text-sm text-destructive">
       <Icon name="alert" className="mt-0.5" appear />
       <span>{message(error)}</span>
     </div>
@@ -183,14 +197,14 @@ export function Confirm({
 export function Help({ title, children }: { title?: string; children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <aside className="grid gap-1.5 bg-background p-5 text-sm text-muted-foreground">
+    <aside className="grid gap-1.5 rounded-tile px-6 py-4 text-sm text-muted-foreground">
       <h2 className="font-medium text-foreground">{title ?? t("How this works")}</h2>
       <div className="grid max-w-[72ch] gap-1.5">{children}</div>
     </aside>
   );
 }
 
-/** The small heading of a tile's figure, and the figure itself in the pixel face. */
+/** The small heading of a tile's figure, and the figure itself. */
 export function Stat({
   icon,
   label,
@@ -207,9 +221,9 @@ export function Stat({
   children?: ReactNode;
 }) {
   return (
-    <Tile className={cn("gap-2 p-4", className)}>
+    <Tile className={cn("gap-1.5 p-5", className)}>
       <TileLabel icon={icon}>{label}</TileLabel>
-      <p className="truncate font-pixel text-sm leading-6 tabular">{value}</p>
+      <p className="truncate text-2xl leading-8 font-bold tracking-tight tabular">{value}</p>
       {note && <p className="truncate text-xs text-muted-foreground">{note}</p>}
       {children}
     </Tile>

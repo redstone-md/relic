@@ -144,7 +144,7 @@ function ListTile({
         <div className="grid gap-1">
           <div className="flex items-center gap-3">
             <TileLabel icon={icon}>{title}</TileLabel>
-            <span className="font-pixel text-xs tabular">{count}</span>
+            <span className="text-sm font-semibold tabular">{count}</span>
           </div>
           <p className="text-sm text-muted-foreground">{note}</p>
         </div>
@@ -152,11 +152,11 @@ function ListTile({
       </div>
       {form}
       {count === 0 ? (
-        <p className="border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
           {empty}
         </p>
       ) : (
-        <ul className="grid max-h-80 content-start overflow-y-auto border">{children}</ul>
+        <ul className="grid max-h-80 content-start overflow-y-auto rounded-xl border">{children}</ul>
       )}
     </Tile>
   );
@@ -525,7 +525,7 @@ function Online({ instance, access }: { instance: Instance; access: Access }) {
       <div className="flex items-center gap-3">
         <TileLabel icon="users">{t("Online now")}</TileLabel>
         {access.live && (
-          <span className="font-pixel text-xs tabular">
+          <span className="text-sm font-semibold tabular">
             {runtime.players.length} / {runtime.players_max}
           </span>
         )}
@@ -541,7 +541,7 @@ function Online({ instance, access }: { instance: Instance; access: Access }) {
       ) : (
         <ul className="grid gap-(--frame) sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {runtime.players.map((name) => (
-            <li key={name} className="flex items-center gap-1 border py-1 pr-1 pl-3">
+            <li key={name} className="flex items-center gap-1 rounded-xl border py-1 pr-1 pl-3">
               <span className="min-w-0 flex-1 truncate font-mono text-sm">{name}</span>
               <Button
                 variant="ghost"

@@ -69,10 +69,11 @@ export default {
   "What players see behind this modpack. Launchers pick the change up within a minute.":
     "Что игроки видят за этой сборкой. Лаунчеры подхватят изменение в течение минуты.",
   "Built-in scene": "Встроенный пейзаж",
-  "Drawn by the launcher itself. Shown when there is no banner.":
-    "Её рисует сам лаунчер. Видна, пока нет баннера.",
+  "Shown when there is no banner.": "Видна, когда баннера нет.",
+  "The banner below is shown instead. Remove it to see the scene.":
+    "Вместо неё показан баннер ниже. Уберите его, чтобы увидеть пейзаж.",
   "Mine shaft": "Шахта",
-  Deepslate: "Глубинный сланец",
+  "Crystal cave": "Кристальная пещера",
   Forest: "Лес",
   Desert: "Пустыня",
   Snow: "Снег",

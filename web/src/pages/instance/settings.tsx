@@ -3,10 +3,11 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 
-import { ActionButton, Confirm, Field, Tile } from "@/components/common";
+import { ActionButton, Confirm, Field, SaveBar, Tile } from "@/components/common";
 import { Icon } from "@/components/icon";
 import { LoaderFields, type Platform } from "@/components/loader-fields";
 import { MediaField } from "@/components/media-field";
+import { ScenePicker } from "@/components/scene-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,14 +61,6 @@ const LOCKS: { dir: string; title: string; text: string }[] = [
 const OWNED = ["options.txt", "optionsof.txt", "optionsshaders.txt", "servers.dat"];
 
 const JAVA = [8, 11, 17, 21, 25];
-
-const SCENES: { value: Scene; title: string }[] = [
-  { value: "mine", title: "Mine shaft" },
-  { value: "deep", title: "Deepslate" },
-  { value: "forest", title: "Forest" },
-  { value: "desert", title: "Desert" },
-  { value: "snow", title: "Snow" },
-];
 
 export function InstanceSettingsTab({ instance }: { instance: Instance }) {
   const { t } = useI18n();
@@ -273,23 +266,7 @@ export function InstanceSettingsTab({ instance }: { instance: Instance }) {
             {t("What players see behind this modpack. Launchers pick the change up within a minute.")}
           </p>
         </div>
-        <Field
-          label={t("Built-in scene")}
-          hint={t("Drawn by the launcher itself. Shown when there is no banner.")}
-        >
-          <Select value={scene} onValueChange={(value) => setScene(value as Scene)}>
-            <SelectTrigger className="w-full" aria-label={t("Built-in scene")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SCENES.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {t(item.title)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+        <ScenePicker value={scene} onChange={setScene} covered={banner.trim() !== ""} />
         <MediaField
           id="banner"
           label={t("Banner")}
@@ -320,18 +297,18 @@ export function InstanceSettingsTab({ instance }: { instance: Instance }) {
                 aria-checked={chosen}
                 onClick={() => setPolicy(item.value)}
                 className={cn(
-                  "flex items-start gap-3 border p-3 text-left outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-left outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring",
                   chosen && "border-primary bg-primary/5",
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    "mt-1 grid size-4 shrink-0 place-items-center border",
+                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border",
                     chosen && "border-primary",
                   )}
                 >
-                  {chosen && <span className="size-2 bg-primary" />}
+                  {chosen && <span className="size-2.5 rounded-full bg-primary" />}
                 </span>
                 <span>
                   <span className="block text-sm font-medium">{t(item.title)}</span>
@@ -365,7 +342,7 @@ export function InstanceSettingsTab({ instance }: { instance: Instance }) {
             <h3 className="text-sm font-medium">{t("Always the player's own")}</h3>
             <p className="flex flex-wrap gap-1.5">
               {OWNED.map((file) => (
-                <span key={file} className="bg-muted px-1.5 py-0.5 font-mono text-xs">
+                <span key={file} className="rounded-md bg-muted px-2 py-1 font-mono text-xs">
                   {file}
                 </span>
               ))}
@@ -385,12 +362,12 @@ export function InstanceSettingsTab({ instance }: { instance: Instance }) {
         </div>
       </Tile>
 
-      <div className="flex items-center gap-3 md:col-span-6">
+      <SaveBar dirty={dirty}>
         <ActionButton type="submit" icon="check" busy={update.isPending} disabled={!dirty}>
           {t("Save changes")}
         </ActionButton>
         {dirty && <span className="text-sm text-muted-foreground">{t("Unsaved changes")}</span>}
-      </div>
+      </SaveBar>
 
       <Tile className="gap-3 md:col-span-3">
         <h2 className="font-semibold">Minecraft EULA</h2>

@@ -65,9 +65,6 @@ export default {
   Preview: "Предпросмотр",
   "Your server": "Ваш сервер",
   "Season two opens Friday": "Второй сезон стартует в пятницу",
-  "New world, updated modpack. The launcher downloads only what changed.":
-    "Новый мир, обновлённая сборка. Лаунчер скачает только то, что изменилось.",
-  "12 players online": "12 игроков онлайн",
   PLAY: "ИГРАТЬ",
 
   // Settings: launcher links

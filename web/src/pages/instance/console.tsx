@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Help, Loading, Tile, TileLabel } from "@/components/common";
-import { Bars } from "@/components/graph";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { StartPrompt } from "@/components/power";
+import { Reading } from "@/components/reading";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { socketUrl } from "@/lib/api";
@@ -169,13 +169,13 @@ export function ConsoleTab({ instance }: { instance: Instance }) {
   return (
     <>
       <div className="grid gap-(--frame) lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <section className="relative flex min-w-0 flex-col bg-console text-console-foreground">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2 text-xs">
+        <section className="dark relative flex min-w-0 flex-col overflow-hidden rounded-tile bg-console text-console-foreground">
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-2.5 text-xs">
             <span className="flex items-center gap-2 text-console-foreground/60">
               <span
                 aria-hidden
                 className={cn(
-                  "size-2",
+                  "size-2 rounded-full",
                   link === "open" ? "bg-ok" : link === "lost" ? "bg-destructive" : "bg-warn",
                 )}
               />
@@ -202,7 +202,7 @@ export function ConsoleTab({ instance }: { instance: Instance }) {
             aria-label={t("{name} console", { name: instance.name })}
             aria-live="off"
             tabIndex={0}
-            className="h-[min(58dvh,44rem)] min-h-80 grow basis-auto overflow-y-auto px-4 py-3 font-mono text-[13px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="h-[min(58dvh,44rem)] min-h-80 grow basis-auto overflow-y-auto px-5 py-4 font-mono text-[13px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
             {lines.length === 0 ? (
               halted(status) ? (
@@ -234,7 +234,7 @@ export function ConsoleTab({ instance }: { instance: Instance }) {
             <Button
               size="sm"
               variant="secondary"
-              className="absolute right-4 bottom-16"
+              className="absolute right-5 bottom-20 shadow-lifted"
               onClick={() => setFollow(true)}
             >
               <Icon name="chevron-down" />
@@ -244,7 +244,7 @@ export function ConsoleTab({ instance }: { instance: Instance }) {
 
           <form
             onSubmit={submit}
-            className="flex items-center gap-3 border-t border-white/10 bg-console pl-4"
+            className="flex items-center gap-3 m-2.5 rounded-xl bg-white/7 pl-4 focus-within:ring-2 focus-within:ring-ring"
           >
             <span aria-hidden className="font-mono text-primary select-none">
               &gt;
@@ -268,7 +268,7 @@ export function ConsoleTab({ instance }: { instance: Instance }) {
               type="submit"
               data-icon-trigger
               disabled={!accepting || link !== "open" || command.trim() === ""}
-              className="flex h-11 cursor-pointer items-center gap-2 bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-console-foreground focus-visible:ring-inset disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-console-foreground/40"
+              className="m-1 flex h-9 cursor-pointer items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-console-foreground focus-visible:ring-inset disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-console-foreground/40"
             >
               <Icon name="zap" />
               {t("Send")}
@@ -297,39 +297,6 @@ export function ConsoleTab({ instance }: { instance: Instance }) {
   );
 }
 
-function Graph({
-  icon,
-  label,
-  now,
-  note,
-  values,
-  max,
-}: {
-  icon: IconName;
-  label: string;
-  now: string;
-  note?: string;
-  values: number[];
-  max: number;
-}) {
-  const { t } = useI18n();
-  return (
-    <Tile className="gap-2 p-4 lg:flex-1">
-      <TileLabel icon={icon}>{label}</TileLabel>
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="truncate font-pixel text-sm leading-6 tabular">{now}</p>
-        {note && <p className="truncate text-xs text-muted-foreground">{note}</p>}
-      </div>
-      <Bars
-        values={values}
-        max={max}
-        label={t("{label}, last three minutes", { label })}
-        className="mt-auto h-14"
-      />
-    </Tile>
-  );
-}
-
 /** Beside the console: the load of the last three minutes, and who is on. */
 function Side({ instance }: { instance: Instance }) {
   const { t } = useI18n();
@@ -343,25 +310,28 @@ function Side({ instance }: { instance: Instance }) {
 
   return (
     <aside className="grid content-start gap-(--frame) sm:grid-cols-2 lg:flex lg:flex-col">
-      <Graph
+      <Reading
+        className="lg:flex-1"
         icon="cpu"
         label={t("Host processor")}
-        now={last ? `${last.cpu.toFixed(0)}%` : "—"}
+        value={last ? `${last.cpu.toFixed(0)}%` : "—"}
         values={samples.map((sample) => sample.cpu)}
         max={100}
       />
-      <Graph
+      <Reading
+        className="lg:flex-1"
         icon="gauge"
         label={t("Memory")}
-        now={used ? bytes(used) : "—"}
+        value={used ? bytes(used) : "—"}
         note={t("Limit {size}", { size: bytes(limit) })}
         values={samples.map((sample) => sample.instances[instance.id] ?? 0)}
         max={limit}
       />
-      <Graph
+      <Reading
+        className="lg:flex-1"
         icon="users"
         label={t("Players")}
-        now={running ? `${runtime.players.length} / ${runtime.players_max}` : "—"}
+        value={running ? `${runtime.players.length} / ${runtime.players_max}` : "—"}
         note={
           !running
             ? t("Nobody can join yet")
@@ -372,10 +342,10 @@ function Side({ instance }: { instance: Instance }) {
         values={players}
         max={Math.max(runtime.players_max, 1)}
       />
-      <Tile className="gap-2 p-4">
+      <Tile className="gap-1.5 p-5">
         <TileLabel icon="clock">{t("Uptime")}</TileLabel>
         <div className="flex items-baseline justify-between gap-3">
-          <p className="truncate font-pixel text-sm leading-6 tabular">
+          <p className="truncate text-2xl leading-8 font-bold tracking-tight tabular">
             {running && runtime.started_at ? since(runtime.started_at) : "—"}
           </p>
           {running && runtime.started_at && (
@@ -433,12 +403,12 @@ function Crashes({ instance }: { instance: Instance }) {
       ) : (
         <ul className="grid gap-(--frame) sm:grid-cols-2 xl:grid-cols-5">
           {shown.map((entry) => (
-            <li key={entry.name} className="flex min-w-0 border">
+            <li key={entry.name} className="flex min-w-0 overflow-hidden rounded-xl border">
               <button
                 type="button"
                 data-icon-trigger
                 onClick={() => setReading(entry)}
-                className="min-w-0 flex-1 cursor-pointer p-3 text-left outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                className="min-w-0 flex-1 cursor-pointer rounded-l-xl p-3 text-left outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
                 <span className="block truncate text-sm font-medium">
                   {entry.modified ? dateTime(entry.modified) : entry.name}
@@ -473,7 +443,7 @@ function Crashes({ instance }: { instance: Instance }) {
           {report.isPending ? (
             <Loading />
           ) : (
-            <pre className="min-h-0 flex-1 overflow-auto bg-console p-3 font-mono text-xs leading-5 text-console-foreground">
+            <pre className="min-h-0 flex-1 overflow-auto rounded-xl bg-console p-4 font-mono text-xs leading-5 text-console-foreground">
               {report.data ?? t("The file could not be read")}
             </pre>
           )}

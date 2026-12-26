@@ -8,10 +8,11 @@ import {
   ErrorNote,
   Field,
   Loading,
-  PageHeader,
+  PageHeader, SaveBar,
   Tile,
 } from "@/components/common";
 import { Icon } from "@/components/icon";
+import { LauncherPreview } from "@/components/launcher-preview";
 import { FONTS, MediaField } from "@/components/media-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,7 +80,7 @@ function ColorField({
           value={valid ? value : "#000000"}
           onChange={(event) => onChange(event.target.value)}
           aria-label={t("{label} colour picker", { label })}
-          className="size-9 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
+          className="size-10 shrink-0 cursor-pointer rounded-xl border bg-transparent p-1"
         />
         <Input
           value={value}
@@ -92,67 +93,6 @@ function ColorField({
         />
       </span>
     </label>
-  );
-}
-
-/** A small stand-in for the launcher's home screen, painted with the palette. */
-function Preview({ theme, name }: { theme: Theme; name: string }) {
-  const { t } = useI18n();
-  const { palette } = theme;
-  return (
-    <div
-      aria-hidden
-      className="relative overflow-hidden rounded-xl border"
-      style={{
-        background: palette.background,
-        borderColor: palette.border,
-        color: palette.text_primary,
-      }}
-    >
-      {theme.background_url && (
-        <img
-          src={theme.background_url}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 size-full object-cover opacity-40"
-        />
-      )}
-      <div className="relative grid gap-3 p-4">
-        <div className="flex items-center gap-2">
-          {theme.logo_url ? (
-            <img
-              src={theme.logo_url}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="size-6 rounded object-contain"
-            />
-          ) : (
-            <span className="size-6 rounded" style={{ background: palette.accent }} />
-          )}
-          <span className="truncate text-sm font-semibold">{name || t("Your server")}</span>
-        </div>
-        <div
-          className="rounded-lg border p-3"
-          style={{ background: palette.surface, borderColor: palette.border }}
-        >
-          <p className="text-sm font-medium">{t("Season two opens Friday")}</p>
-          <p className="mt-1 text-xs" style={{ color: palette.text_secondary }}>
-            {t("New world, updated modpack. The launcher downloads only what changed.")}
-          </p>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs" style={{ color: palette.text_secondary }}>
-            {t("12 players online")}
-          </span>
-          <span
-            className="rounded-lg px-5 py-2 text-sm font-semibold"
-            style={{ background: palette.accent, color: palette.background }}
-          >
-            {t("PLAY")}
-          </span>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -395,7 +335,7 @@ function Form({ initial }: { initial: Settings }) {
             <Icon name="palette" className="text-muted-foreground" />
             <h2 className="font-semibold">{t("Launcher theme")}</h2>
           </div>
-          <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+          <div className="grid gap-6 xl:grid-cols-[1fr_30rem]">
             <div className="grid gap-4">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {COLORS.map((color) => (
@@ -439,7 +379,7 @@ function Form({ initial }: { initial: Settings }) {
             </div>
             <div className="grid content-start gap-2">
               <span className="text-xs text-muted-foreground">{t("Preview")}</span>
-              <Preview theme={form.theme} name={form.server_name} />
+              <LauncherPreview theme={form.theme} name={form.server_name} />
             </div>
           </div>
         </Tile>
@@ -498,7 +438,7 @@ function Form({ initial }: { initial: Settings }) {
           )}
         </Tile>
 
-        <div className="flex flex-wrap items-center gap-3 md:col-span-6">
+        <SaveBar dirty={dirty}>
           <ActionButton
             type="submit"
             icon="check"
@@ -519,7 +459,7 @@ function Form({ initial }: { initial: Settings }) {
               <ErrorNote error={save.error} />
             </div>
           )}
-        </div>
+        </SaveBar>
       </form>
 
       <CurseForgeKey present={initial.curseforge_key_set} />

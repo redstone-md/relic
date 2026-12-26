@@ -59,7 +59,7 @@ function Card({
   const tags = hit.categories.filter((id) => named.has(id)).slice(0, 3);
 
   return (
-    <li className="flex min-w-0 flex-col border">
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-2xl border">
       <div className="relative aspect-[16/9] overflow-hidden bg-muted">
         {hit.cover_url ? (
           <img
@@ -91,10 +91,10 @@ function Card({
               alt=""
               loading="lazy"
               referrerPolicy="no-referrer"
-              className="size-10 shrink-0 bg-muted object-cover"
+              className="size-10 shrink-0 rounded-lg bg-muted object-cover"
             />
           ) : (
-            <span className="grid size-10 shrink-0 place-items-center bg-muted text-muted-foreground">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
               <Icon name="box" />
             </span>
           )}
