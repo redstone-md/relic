@@ -68,7 +68,7 @@ export default {
   "Look in the launcher": "Вид в лаунчере",
   "What players see behind this modpack. Launchers pick the change up within a minute.":
     "Что игроки видят за этой сборкой. Лаунчеры подхватят изменение в течение минуты.",
-  "Animated scene": "Анимированная сцена",
+  "Built-in scene": "Встроенный пейзаж",
   "Drawn by the launcher itself. Shown when there is no banner.":
     "Её рисует сам лаунчер. Видна, пока нет баннера.",
   "Mine shaft": "Шахта",

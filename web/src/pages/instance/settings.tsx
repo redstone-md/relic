@@ -274,11 +274,11 @@ export function InstanceSettingsTab({ instance }: { instance: Instance }) {
           </p>
         </div>
         <Field
-          label={t("Animated scene")}
+          label={t("Built-in scene")}
           hint={t("Drawn by the launcher itself. Shown when there is no banner.")}
         >
           <Select value={scene} onValueChange={(value) => setScene(value as Scene)}>
-            <SelectTrigger className="w-full" aria-label={t("Animated scene")}>
+            <SelectTrigger className="w-full" aria-label={t("Built-in scene")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
