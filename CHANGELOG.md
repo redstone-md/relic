@@ -6,6 +6,8 @@ Notable changes to Relic. The format follows
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-26
+
 ### Added
 
 - Four looks for the launcher, picked in its settings: Panorama, Shelf, Island
@@ -76,5 +78,6 @@ The first public release.
   modpack by hash, starts the game and updates itself from signed releases.
 - Docker image, systemd unit and release builds signed with minisign.
 
-[Unreleased]: https://github.com/redstone-md/relic/compare/v0.0.6...HEAD
+[Unreleased]: https://github.com/redstone-md/relic/compare/v0.0.7...HEAD
+[0.0.7]: https://github.com/redstone-md/relic/compare/v0.0.6...v0.0.7
 [0.0.1]: https://github.com/redstone-md/relic/releases/tag/v0.0.1
