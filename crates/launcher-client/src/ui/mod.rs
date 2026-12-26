@@ -6,6 +6,8 @@ mod chrome;
 mod home;
 mod icon;
 mod language;
+mod look;
+mod looks;
 mod mods;
 mod news;
 mod pixels;

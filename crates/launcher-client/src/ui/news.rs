@@ -9,7 +9,7 @@ use super::app::Launcher;
 use super::home::label;
 use crate::lang::{Msg, date, t};
 
-use super::widgets::{board, pixel, tile};
+use super::widgets::{board, pixel, reachable, tile};
 
 impl Launcher {
     pub(super) fn news_screen(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -37,8 +37,7 @@ impl Launcher {
             let chosen = open.is_some_and(|open| open.id == item.id);
             let id = item.id;
             list = list.child(
-                div()
-                    .id(("news-row", ix))
+                reachable(div().id(("news-row", ix)), cx)
                     .v_flex()
                     .flex_none()
                     .gap_1()

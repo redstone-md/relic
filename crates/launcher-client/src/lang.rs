@@ -215,6 +215,17 @@ messages! {
     LanguageAuto => "language-auto";
     LanguageFollowsSystem => "language-follows-system" (name);
 
+    Look => "look";
+    LookInUse => "look-in-use";
+    LookBoard => "look-board";
+    LookBoardHint => "look-board-hint";
+    LookHotbar => "look-hotbar";
+    LookHotbarHint => "look-hotbar-hint";
+    LookShelf => "look-shelf";
+    LookShelfHint => "look-shelf-hint";
+    LookList => "look-list";
+    LookListHint => "look-list-hint";
+
     ConnectHint => "connect-hint";
     ServerAddress => "server-address";
     Connect => "connect";
@@ -259,8 +270,6 @@ messages! {
     OnlinePlaying => "online-playing" (online, max);
     NothingToPlay => "nothing-to-play";
     Servers => "servers";
-    Server => "server";
-    PlayingNow => "playing-now";
     Mods => "mods" (count);
     News => "news";
     NewsDated => "news-dated" (date);
@@ -270,6 +279,7 @@ messages! {
     Playing => "playing";
     TryAgain => "try-again";
     RestartToUpdate => "restart-to-update" (version);
+    UpdateReleased => "update-released" (version);
 
     Skin => "skin";
     Arms => "arms";
@@ -279,7 +289,6 @@ messages! {
     UploadSkin => "upload-skin";
     Remove => "remove";
     File => "file";
-    UpdateReleased => "update-released" (version);
     SkinFileHint => "skin-file-hint";
     TurnHint => "turn-hint";
     SkinUpdated => "skin-updated";

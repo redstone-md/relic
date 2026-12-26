@@ -6,6 +6,19 @@ language-auto = Авто
 language-follows-system = Авто, { $name }
 
 
+## Оформление
+
+look = Оформление
+look-in-use = Включено
+look-board = Доска
+look-board-hint = Плитки вокруг сцены, серверы в колонке.
+look-hotbar = Хотбар
+look-hotbar-hint = Сцена на всё окно. Серверы лежат в ячейках, выбор клавишами 1-9.
+look-shelf = Полка
+look-shelf-hint = Серверы стоят корешками, выбранный раскрыт.
+look-list = Список
+look-list-hint = Простые строки без анимации. Самый лёгкий вариант для старого компьютера.
+
 ## Подключение и вход
 
 connect-hint = Введите адрес сервера, на котором играете.
@@ -54,8 +67,6 @@ game-with-loader = Minecraft { $version } на { $loader }
 online-playing = Онлайн, играют { $online } из { $max }
 nothing-to-play = На этом сервере пока не во что играть.
 servers = Серверы
-server = Сервер
-playing-now = сейчас играют
 mods =
     { $count ->
         [one] { $count } мод
@@ -70,6 +81,7 @@ play = ИГРАТЬ
 playing = В ИГРЕ
 try-again = ЕЩЁ РАЗ
 restart-to-update = Перезапустить и обновить до Relic { $version }
+update-released = Вышел Relic { $version }
 
 ## Скин
 
@@ -81,7 +93,6 @@ arms-hint = Применится к следующему загруженном�
 upload-skin = Загрузить скин
 remove = Убрать
 file = Файл
-update-released = Вышел Relic { $version }
 skin-file-hint = PNG 64×64, тот же файл, что использует сама игра.
 turn-hint = Ведите курсором по фигуре, чтобы повернуть её.
 skin-updated = Скин обновлён.

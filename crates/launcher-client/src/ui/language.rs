@@ -5,7 +5,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, FontWeight, SharedString, Window, div, px};
 
 use super::app::{Launcher, Screen};
-use super::widgets::{FRAME, board, tile};
+use super::widgets::{board, reachable, seam, tile};
 use crate::lang::{Lang, Msg, t, tf};
 
 /// How many languages stand side by side.
@@ -27,10 +27,10 @@ impl Launcher {
             .v_flex()
             .flex_1()
             .min_h_0()
-            .gap(FRAME)
+            .gap(seam(cx))
             .overflow_y_scroll();
         for (row, line) in choices.chunks(COLUMNS).enumerate() {
-            let mut tiles = div().h_flex().flex_none().w_full().h(px(56.)).gap(FRAME);
+            let mut tiles = div().h_flex().flex_none().w_full().h(px(56.)).gap(seam(cx));
             for (column, &choice) in line.iter().enumerate() {
                 let name: SharedString = match choice {
                     Some(lang) => lang.name().into(),
@@ -38,8 +38,7 @@ impl Launcher {
                 };
                 let is_chosen = choice == chosen;
                 tiles = tiles.child(
-                    tile(cx)
-                        .id(("language", row * COLUMNS + column))
+                    reachable(tile(cx).id(("language", row * COLUMNS + column)), cx)
                         .h_flex()
                         .flex_1()
                         .min_w_0()

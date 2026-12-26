@@ -8,7 +8,7 @@ use super::app::Launcher;
 use super::home::label;
 use crate::lang::{Msg, t};
 
-use super::widgets::{board, tile};
+use super::widgets::{board, reachable, tile};
 
 impl Launcher {
     /// Classic arms or slim ones: two halves of one frame.
@@ -17,8 +17,7 @@ impl Launcher {
         let (accent, ink, hover) = (c.primary, c.primary_foreground, c.secondary);
         let half = |id: &'static str, name: &'static str, slim: bool| {
             let chosen = self.slim == slim;
-            div()
-                .id(id)
+            reachable(div().id(id), cx)
                 .h_flex()
                 .flex_1()
                 .h_full()
@@ -79,7 +78,8 @@ impl Launcher {
             .font_weight(FontWeight::MEDIUM)
             .when(busy, |el| el.bg(border).text_color(dim))
             .when(!busy, |el| {
-                el.bg(accent)
+                reachable(el, cx)
+                    .bg(accent)
                     .text_color(ink)
                     .cursor_pointer()
                     .hover(move |style| style.bg(lit))
@@ -100,7 +100,8 @@ impl Launcher {
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(if busy { dim } else { danger })
                 .when(!busy, |el| {
-                    el.cursor_pointer()
+                    reachable(el, cx)
+                        .cursor_pointer()
                         .hover(move |style| style.bg(hover))
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.remove_skin(window, cx);

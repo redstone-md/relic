@@ -11,17 +11,18 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme, StyledExt, Theme};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Entity, Image, ImageFormat, ObjectFit, PathPromptOptions, SharedString,
-    Subscription, Window, div, img,
+    AnyElement, Entity, FocusHandle, Image, ImageFormat, KeyDownEvent, ObjectFit,
+    PathPromptOptions, SharedString, Subscription, Window, div, img, px,
 };
 use image::RgbaImage;
 use relic_proto::{
     Handshake, InstanceInfo, InstanceStatus, Manifest, NewsItem, Palette, RegistrationPolicy, Scene,
 };
 
+use super::look::Look;
 use super::pixels::{self, Stage, Subject};
 use super::theme;
-use super::widgets::{FRAME, canvas};
+use super::widgets::{canvas, seam};
 use crate::backend::api::{self, Account, Client, Texture};
 use crate::backend::game::{self, Launch};
 use crate::backend::store::{Config, MAX_MEMORY_MB, MIN_MEMORY_MB, Server};
@@ -42,11 +43,20 @@ pub(super) enum Screen {
     Skin,
     Settings,
     Language,
+    Look,
     Mods,
 }
 
-/// How often the launcher asks the server what has changed: modpacks,
-/// their state, news, the theme.
+impl Screen {
+    /// Past the sign-in, where a chosen server gives the scene its shape.
+    fn inside(self) -> bool {
+        !matches!(
+            self,
+            Screen::Connect | Screen::Login | Screen::Register | Screen::Reset
+        )
+    }
+}
+
 /// A release newer than the launcher that is running.
 #[derive(Clone)]
 pub(super) enum Newer {
@@ -56,6 +66,11 @@ pub(super) enum Newer {
     Released { version: SharedString, page: String },
 }
 
+/// How many servers the number keys can pick between.
+pub(super) const KEYED_SERVERS: usize = 9;
+
+/// How often the launcher asks the server what has changed: modpacks,
+/// their state, news, the theme.
 const REFRESH_EVERY: Duration = Duration::from_secs(30);
 
 /// How many refreshes pass between looks for a newer launcher.
@@ -218,6 +233,10 @@ pub struct Launcher {
     pub(super) slim: bool,
     /// The news item being read, if the player picked one.
     pub(super) news_open: Option<i64>,
+    /// Where the arrow on the catalog of mods leads back to.
+    pub(super) mods_back: Screen,
+    /// Holds the keyboard while no field does, for the launcher's own keys.
+    keys: FocusHandle,
     /// The shaft behind the chosen server.
     mine: Entity<Stage>,
     /// The player's figure on the skin screen.
@@ -248,6 +267,12 @@ impl Launcher {
         let dir = store::data_dir();
         let config = Config::load(&dir);
         lang::set(chosen_language(&config).unwrap_or_else(Lang::system));
+        config
+            .look
+            .as_deref()
+            .and_then(Look::from_code)
+            .unwrap_or_default()
+            .set(cx);
         let saved = config.server.clone();
 
         let text = |window: &mut Window, cx: &mut Context<Self>, placeholder: &'static str| {
@@ -321,6 +346,8 @@ impl Launcher {
             skin: None,
             slim: false,
             news_open: None,
+            mods_back: Screen::Home,
+            keys: cx.focus_handle(),
             mine,
             doll,
             play: PlayState::Idle,
@@ -666,7 +693,12 @@ impl Launcher {
             Screen::Register => self.register(window, cx),
             Screen::Reset => self.reset_password(window, cx),
             Screen::Settings => self.change_password(window, cx),
-            Screen::Home | Screen::News | Screen::Skin | Screen::Language | Screen::Mods => {}
+            Screen::Home
+            | Screen::News
+            | Screen::Skin
+            | Screen::Language
+            | Screen::Look
+            | Screen::Mods => {}
         }
     }
 
@@ -717,6 +749,50 @@ impl Launcher {
         cx.notify();
     }
 
+    /// Puts a look on the launcher, now and for the next time.
+    pub(super) fn set_look(&mut self, look: Look, cx: &mut Context<Self>) {
+        self.config.look = Some(look.code().to_owned());
+        self.save_config();
+        look.set(cx);
+        cx.notify();
+    }
+
+    pub(super) fn open_mods(&mut self, back: Screen, cx: &mut Context<Self>) {
+        self.mods_back = back;
+        self.go(Screen::Mods, cx);
+    }
+
+    /// The screen the arrow, and Escape, lead back to.
+    fn back(&self) -> Option<Screen> {
+        match self.screen {
+            Screen::News | Screen::Skin | Screen::Settings => Some(Screen::Home),
+            Screen::Language | Screen::Look => Some(Screen::Settings),
+            Screen::Mods => Some(self.mods_back),
+            Screen::Register | Screen::Reset => Some(Screen::Login),
+            Screen::Connect | Screen::Login | Screen::Home => None,
+        }
+    }
+
+    /// Escape goes back; on the home screen a number picks a server.
+    fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.keystroke.modifiers.modified() {
+            return;
+        }
+        let key = event.keystroke.key.as_str();
+        if key == "escape" {
+            if let Some(back) = self.back().filter(|_| !self.busy) {
+                self.go(back, cx);
+            }
+        } else if self.screen == Screen::Home
+            && let Ok(number) = key.parse::<usize>()
+            && (1..=KEYED_SERVERS).contains(&number)
+            && let Some(instance) = self.instances().get(number - 1)
+        {
+            let id = instance.id.clone();
+            self.select(id, window, cx);
+        }
+    }
+
     pub(super) fn read_news(&mut self, id: Option<i64>, cx: &mut Context<Self>) {
         self.news_open = id;
         self.go(Screen::News, cx);
@@ -727,6 +803,13 @@ impl Launcher {
             .as_ref()
             .map(|h| h.registration)
             .unwrap_or(RegistrationPolicy::Closed)
+    }
+
+    pub(super) fn instances(&self) -> &[InstanceInfo] {
+        self.handshake
+            .as_ref()
+            .map(|h| h.instances.as_slice())
+            .unwrap_or_default()
     }
 
     pub(super) fn selected(&self) -> Option<&InstanceInfo> {
@@ -1146,7 +1229,7 @@ impl Launcher {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Use as skin".into()),
+            prompt: Some(t(Msg::UploadSkin).into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = chosen.await else {
@@ -1347,7 +1430,7 @@ impl Launcher {
     pub(super) fn scene(&self) -> AnyElement {
         let banner = self
             .selected()
-            .filter(|_| matches!(self.screen, Screen::Home))
+            .filter(|_| self.screen.inside())
             .and_then(|instance| instance.banner_url.as_deref())
             .and_then(|url| self.picture(url));
         match banner.as_ref().or(self.background.as_ref()) {
@@ -1362,8 +1445,7 @@ impl Launcher {
     /// Tells the pictures what they are showing this frame.
     fn direct(&mut self, cx: &mut Context<Self>) {
         let accent = cx.theme().colors.primary;
-        let home = matches!(self.screen, Screen::Home);
-        let selected = self.selected().filter(|_| home);
+        let selected = self.selected().filter(|_| self.screen.inside());
         let seed = match (selected, &self.handshake) {
             (Some(instance), _) => pixels::seed_of(&instance.id),
             (None, Some(handshake)) => pixels::seed_of(&handshake.server_name),
@@ -1372,7 +1454,6 @@ impl Launcher {
         let online = selected.is_some_and(|i| i.status == InstanceStatus::Running);
         let scene = selected.map_or(Scene::default(), |i| i.scene);
         let launch = match &self.play {
-            _ if !home => 0.,
             PlayState::Working { progress, .. } => 0.25 + progress.unwrap_or(0.) * 0.75,
             PlayState::Running => 1.,
             PlayState::Idle | PlayState::Failed(_) => 0.,
@@ -1392,6 +1473,10 @@ impl Launcher {
 impl Render for Launcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.direct(cx);
+        // With no field to type in, keys are the launcher's own.
+        if window.focused(cx).is_none() {
+            self.keys.focus(window, cx);
+        }
         let theme = cx.theme();
         let foreground = theme.colors.foreground;
         let font = theme.font_family.clone();
@@ -1404,20 +1489,38 @@ impl Render for Launcher {
             Screen::Skin => self.skin_screen(window, cx),
             Screen::Settings => self.settings_screen(window, cx),
             Screen::Language => self.language_screen(window, cx),
+            Screen::Look => self.looks_screen(window, cx),
             Screen::Mods => self.mods_screen(window, cx),
         };
 
         // The window is one board: the title bar on top, the screen's tiles
         // under it, the canvas showing in the gaps between them.
+        let floats = Look::current(cx).floats();
         div()
             .v_flex()
             .size_full()
-            .gap(FRAME)
+            .track_focus(&self.keys)
+            .on_key_down(cx.listener(Self::key))
+            .gap(if floats { px(0.) } else { seam(cx) })
             .bg(canvas(cx))
             .text_color(foreground)
             .text_sm()
             .font_family(font)
             .child(self.title_bar(window, cx))
-            .child(div().flex_1().min_h_0().w_full().child(screen))
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .when(floats, |el| el.child(self.scene_layer()))
+                    .child(
+                        div()
+                            .relative()
+                            .size_full()
+                            .when(floats, |el| el.p_4())
+                            .child(screen),
+                    ),
+            )
     }
 }

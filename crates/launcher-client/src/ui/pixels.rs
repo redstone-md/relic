@@ -136,6 +136,37 @@ fn block(id: usize, u: f32, v: f32) -> V3 {
     sheet()[y * 64 + x]
 }
 
+/// The block a scene is best known by, as a picture for an icon. Grown by
+/// whole pixels, so that it stays sharp on any screen.
+pub fn block_of(scene: Scene) -> Arc<RenderImage> {
+    const GROWN: u32 = 12;
+    static FACES: OnceLock<[Arc<RenderImage>; 5]> = OnceLock::new();
+    let faces = FACES.get_or_init(|| {
+        [
+            tile::GOLD_ORE,
+            tile::DIAMOND_ORE,
+            tile::GRASS,
+            tile::SAND,
+            tile::SNOW,
+        ]
+        .map(|id| {
+            let face = frame(16, 16, GROWN, |x, y| {
+                block(id, (x as f32 + 0.5) / 16., (y as f32 + 0.5) / 16.).map(|v| v.powf(0.4545))
+            })
+            .expect("a block has pixels");
+            Arc::new(RenderImage::new(vec![Frame::new(face)]))
+        })
+    });
+    let ix = match scene {
+        Scene::Mine => 0,
+        Scene::Deep => 1,
+        Scene::Forest => 2,
+        Scene::Desert => 3,
+        Scene::Snow => 4,
+    };
+    faces[ix].clone()
+}
+
 /// The last touches every scene gets: darker corners, screen gamma, and
 /// brightness cut to a few levels with a checker between them.
 fn finish(color: V3, x: u32, y: u32, width: u32, height: u32) -> V3 {

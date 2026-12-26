@@ -7,6 +7,7 @@ use relic_proto::RegistrationPolicy;
 
 use super::app::{Launcher, Screen};
 use super::icon::{AnimatedIcon, IconName};
+use super::look::Look;
 use crate::lang::{Msg, t};
 
 use super::widgets::{Btn, Field, board, message, pixel, tile};
@@ -49,33 +50,39 @@ impl Launcher {
         links: Option<gpui_kit::Div>,
         cx: &Context<Self>,
     ) -> AnyElement {
-        let surface = cx.theme().colors.secondary;
-        board(cx)
-            .h_flex()
-            .size_full()
-            .child(
-                div()
-                    .v_flex()
-                    .flex_none()
-                    .w(px(420.))
-                    .h_full()
-                    .justify_center()
-                    .gap_3()
-                    .px_10()
-                    .bg(surface)
-                    .child(form)
-                    .children(links),
-            )
-            .child(
-                tile(cx).relative().flex_1().min_w_0().h_full().child(
-                    div()
-                        .absolute()
-                        .top_0()
-                        .left_0()
-                        .size_full()
-                        .child(self.scene()),
-                ),
-            )
+        let look = Look::current(cx);
+        let form = tile(cx)
+            .v_flex()
+            .w(px(420.))
+            .h_full()
+            .flex_none()
+            .justify_center()
+            .gap_3()
+            .px_10()
+            .child(form)
+            .children(links);
+        let page = board(cx).h_flex().size_full();
+        // Without a scene the form has the page to itself; with one behind
+        // the window, the rest of the window is the scene already.
+        if !look.has_scene() {
+            return tile(cx)
+                .h_flex()
+                .size_full()
+                .justify_center()
+                .child(form)
+                .into_any_element();
+        }
+        page.child(form)
+            .when(!look.floats(), |page| {
+                page.child(
+                    tile(cx)
+                        .relative()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(self.scene_layer()),
+                )
+            })
             .into_any_element()
     }
 

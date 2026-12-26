@@ -11,16 +11,24 @@ use gpui_kit::{
 };
 
 use super::icon::{AnimatedIcon, IconName};
+use super::look::Look;
 
 /// The pixel face, for names and numbers.
 pub const DISPLAY: &str = "Press Start 2P";
 
-/// The seam between tiles: one line of the canvas, no more.
-pub const FRAME: Pixels = px(1.);
+/// The gap between tiles, which the look decides.
+pub fn seam(cx: &App) -> Pixels {
+    Look::current(cx).seam()
+}
 
 /// What tiles lie on, and what a tile is filled with: one step apart, the
 /// tile always the lighter of the two.
 fn layers(cx: &App) -> (Hsla, Hsla) {
+    // One flat page, ruled with thin lines.
+    if Look::current(cx) == Look::List {
+        let c = &cx.theme().colors;
+        return (c.border, c.background);
+    }
     let base = cx.theme().colors.background;
     let shifted = |by: f32| Hsla {
         l: (base.l + by).clamp(0., 1.),
@@ -43,6 +51,24 @@ pub fn surface(cx: &App) -> Hsla {
     layers(cx).1
 }
 
+/// Something sunk into a tile, like the track of a bar.
+fn well(cx: &App) -> Hsla {
+    let c = &cx.theme().colors;
+    if c.background.l < 0.5 {
+        c.background
+    } else {
+        c.border
+    }
+}
+
+/// Lets the keyboard reach a clickable element, and shows when it has.
+/// Enter and Space then do what a click does.
+pub fn reachable<E: StatefulInteractiveElement>(el: E, cx: &App) -> E {
+    let ink = cx.theme().colors.foreground;
+    el.tab_index(0)
+        .focus_visible(move |style| style.border_2().border_color(ink))
+}
+
 /// A line in the pixel face. It is drawn on an 8 px grid, so `size` should
 /// be a multiple of 8 to keep its edges on whole pixels.
 pub fn pixel(text: impl Into<SharedString>, size: f32) -> Div {
@@ -54,14 +80,18 @@ pub fn pixel(text: impl Into<SharedString>, size: f32) -> Div {
 }
 
 /// One cell of a screen. Cells have no frame: they are a step lighter
-/// than the board they sit on, with [`FRAME`] between them.
+/// than the board they sit on, with a [`seam`] between them.
 pub fn tile(cx: &App) -> Div {
     div().bg(surface(cx)).overflow_hidden()
 }
 
 /// A board of [`tile`]s.
 pub fn board(cx: &App) -> Div {
-    div().bg(canvas(cx)).gap(FRAME)
+    let look = Look::current(cx);
+    div()
+        .gap(look.seam())
+        // Over a scene the gaps are windows onto it.
+        .when(!look.floats(), |el| el.bg(canvas(cx)))
 }
 
 /// A square progress bar. Without a known share, a block walks along it.
@@ -70,7 +100,7 @@ pub fn bar(id: impl Into<ElementId>, done: Option<f32>, fill: Hsla, cx: &App) ->
         .relative()
         .w_full()
         .h(px(12.))
-        .bg(canvas(cx))
+        .bg(well(cx))
         .overflow_hidden();
     match done {
         Some(done) => track.child(div().h_full().w(relative(done.clamp(0., 1.))).bg(fill)),
@@ -234,7 +264,8 @@ impl RenderOnce for Btn {
             .when(self.full, |el| el.w_full())
             .when(inert, |el| el.opacity(0.6))
             .when(!inert, |el| {
-                el.cursor_pointer()
+                reachable(el, cx)
+                    .cursor_pointer()
                     .hover(move |style| style.bg(hover))
                     .active(|style| style.opacity(0.85))
                     .on_hover(advance(&beat))
@@ -371,8 +402,7 @@ impl RenderOnce for Toggle {
             (c.muted_foreground, c.muted_foreground)
         };
         let on = self.on;
-        div()
-            .id(self.id)
+        reachable(div().id(self.id), cx)
             .h_flex()
             .flex_none()
             .w(px(44.))

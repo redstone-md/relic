@@ -10,7 +10,7 @@ use super::app::{Launcher, Newer, PlayState, Screen};
 use super::icon::{AnimatedIcon, IconName};
 use crate::lang::{Msg, tf};
 
-use super::widgets::{board, pixel, tile};
+use super::widgets::{board, pixel, reachable, tile};
 
 /// Thin on purpose: the screens need the room more.
 const HEIGHT: f32 = 24.;
@@ -96,13 +96,12 @@ impl Launcher {
         board(cx)
             .h_flex()
             .flex_none()
-            .h(px(72.))
+            .h(px(56.))
             .child(
-                tile(cx)
-                    .id("back")
+                reachable(tile(cx).id("back"), cx)
                     .h_flex()
                     .flex_none()
-                    .w(px(72.))
+                    .w(px(56.))
                     .h_full()
                     .items_center()
                     .justify_center()
@@ -111,7 +110,7 @@ impl Launcher {
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.go(back, cx);
                     }))
-                    .child(AnimatedIcon::new("back-icon", IconName::ArrowLeft, text).size(px(24.))),
+                    .child(AnimatedIcon::new("back-icon", IconName::ArrowLeft, text).size(px(20.))),
             )
             .child(
                 tile(cx)
@@ -135,6 +134,7 @@ impl Launcher {
                 Screen::Home
                 | Screen::Settings
                 | Screen::Language
+                | Screen::Look
                 | Screen::Mods
                 | Screen::News
                 | Screen::Skin,

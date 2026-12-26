@@ -65,6 +65,7 @@ pub enum IconName {
     Check,
     ChevronRight,
     ExternalLink,
+    Folder,
     Globe,
     Heart,
     Key,
@@ -74,6 +75,7 @@ pub enum IconName {
     Map,
     Memory,
     News,
+    Palette,
     Plus,
     Puzzle,
     Server,
@@ -341,6 +343,34 @@ impl IconName {
                         ),
                         Rock(12.),
                     )]
+                }
+            }
+            IconName::Folder => {
+                &const {
+                    [layer(
+                        doc!(
+                            r#"<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>"#
+                        ),
+                        Pop(1.1),
+                    )]
+                }
+            }
+            IconName::Palette => {
+                &const {
+                    [
+                        layer(
+                            doc!(
+                                r#"<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/>"#
+                            ),
+                            Still,
+                        ),
+                        layer(
+                            doc!(
+                                r#"<circle cx="13.5" cy="6.5" r=".5" fill="black"/><circle cx="17.5" cy="10.5" r=".5" fill="black"/><circle cx="6.5" cy="12.5" r=".5" fill="black"/><circle cx="8.5" cy="7.5" r=".5" fill="black"/>"#
+                            ),
+                            Fade(0.1),
+                        ),
+                    ]
                 }
             }
             IconName::Server => {

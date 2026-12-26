@@ -12,6 +12,19 @@ language-auto = Auto
 language-follows-system = Auto, { $name }
 
 
+## Looks
+
+look = Look
+look-in-use = In use
+look-board = Board
+look-board-hint = Tiles around the scene, servers in a column.
+look-hotbar = Hotbar
+look-hotbar-hint = The scene fills the window. Servers are slots, keys 1 to 9 pick one.
+look-shelf = Shelf
+look-shelf-hint = Servers stand as spines, the chosen one is open.
+look-list = List
+look-list-hint = Plain rows with nothing moving. The lightest one for an old computer.
+
 ## Connecting and signing in
 
 connect-hint = Enter the address of the server you play on.
@@ -60,8 +73,6 @@ game-with-loader = Minecraft { $version } with { $loader }
 online-playing = Online, { $online } of { $max } playing
 nothing-to-play = This server has nothing to play yet.
 servers = Servers
-server = Server
-playing-now = playing now
 mods =
     { $count ->
         [one] { $count } mod
@@ -75,6 +86,7 @@ play = PLAY
 playing = PLAYING
 try-again = TRY AGAIN
 restart-to-update = Restart to use Relic { $version }
+update-released = Relic { $version } is out
 
 ## Skin
 
@@ -86,7 +98,6 @@ arms-hint = Applies to the next skin you upload
 upload-skin = Upload a skin
 remove = Remove
 file = File
-update-released = Relic { $version } is out
 skin-file-hint = A 64×64 PNG, the same file the game itself uses.
 turn-hint = Move the pointer across the figure to turn it.
 skin-updated = Skin updated.

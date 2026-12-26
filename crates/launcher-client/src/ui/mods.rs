@@ -9,10 +9,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ElementId, FontWeight, ObjectFit, SharedString, Window, div, img, px};
 use relic_proto::{Manifest, ManifestFile};
 
-use super::app::{Launcher, Screen};
+use super::app::Launcher;
 use super::home::label;
 use super::icon::{AnimatedIcon, IconName};
-use super::widgets::{FRAME, Toggle, board, tile};
+use super::widgets::{Toggle, board, seam, tile};
 use crate::backend::sync;
 use crate::lang::{Msg, t, tf};
 
@@ -242,12 +242,17 @@ impl Launcher {
             .v_flex()
             .flex_1()
             .min_h_0()
-            .gap(FRAME)
+            .gap(seam(cx))
             .overflow_y_scroll();
         let mut ix = 0;
         let mut cards = cards.into_iter().peekable();
         while cards.peek().is_some() {
-            let mut row = div().h_flex().flex_none().w_full().h(px(112.)).gap(FRAME);
+            let mut row = div()
+                .h_flex()
+                .flex_none()
+                .w_full()
+                .h(px(112.))
+                .gap(seam(cx));
             for _ in 0..COLUMNS {
                 row = match cards.next() {
                     Some(card) => {
@@ -255,7 +260,7 @@ impl Launcher {
                         row.child(self.mod_card(ix, card, cx))
                     }
                     // A short last row still keeps the width of its tiles.
-                    None => row.child(tile(cx).flex_1().min_w_0().h_full()),
+                    None => row.child(tile(cx).px_4().flex_1().min_w_0().h_full()),
                 };
             }
             grid = grid.child(row);
@@ -274,7 +279,7 @@ impl Launcher {
         board(cx)
             .v_flex()
             .size_full()
-            .child(self.header_to(t(Msg::OptionalMods), Screen::Settings, cx))
+            .child(self.header_to(t(Msg::OptionalMods), self.mods_back, cx))
             .child(grid)
             .into_any_element()
     }
