@@ -434,10 +434,10 @@ export function PackTab({ instance }: { instance: Instance }) {
                           src={`/api/v1/instances/${instance.id}/blobs/${file.icon}`}
                           alt=""
                           loading="lazy"
-                          className="size-9 shrink-0 bg-muted object-cover [image-rendering:pixelated]"
+                          className="size-9 shrink-0 rounded-lg bg-muted object-cover [image-rendering:pixelated]"
                         />
                       ) : (
-                        <span className="grid size-9 shrink-0 place-items-center bg-muted text-muted-foreground">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                           <Icon name={file.kind === "mod" ? "mods" : "files"} />
                         </span>
                       )}
@@ -579,8 +579,8 @@ export function PackTab({ instance }: { instance: Instance }) {
       )}
 
       {dragging && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-background/70">
-          <div className="flex items-center gap-2 border border-primary bg-card px-4 py-3 font-medium">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-tile bg-background/70">
+          <div className="flex items-center gap-2 rounded-xl border border-primary bg-card px-4 py-3 font-medium">
             <Icon name="upload-cloud" active className="text-primary" />
             {t("Drop to upload")}
           </div>

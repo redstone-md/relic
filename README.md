@@ -34,7 +34,10 @@ changed and starts the game.
   Temurin Java runtime by itself. Minecraft 1.12.2 and newer.
 - Live console, automatic restart after a crash with a growing delay, crash
   reports, scheduled world backups.
-- A file manager with a trash, a game-rules editor, worlds and player lists.
+- A file manager with a trash, worlds and player lists.
+- Game rules with pictures: the message and icon are edited in a copy of the
+  multiplayer list, view distances on a map of chunks, and ready styles fill in
+  several settings at once.
 - Mods from an upload or a search of Modrinth and CurseForge; whole
   modpacks from either catalogue or from a `.mrpack` or CurseForge zip.
   Each jar is inspected to tell client-only, server-only and
@@ -52,12 +55,17 @@ changed and starts the game.
 - Syncs the modpack by SHA-256: downloads what changed, removes what was
   dropped, resumes interrupted downloads. Optional mods are the player's
   choice; what else players may add is a per-server policy.
-- Takes its background scene or banner from the server.
+- Takes its colors and its background scene or banner from the server. The
+  player picks one of four looks, each with a home screen of its own.
 - Updates itself from GitHub releases and refuses a build that is not signed
   with the project's key.
-- Windows, Linux and macOS. English and Russian.
+- Installers for Windows, macOS and Linux. English and Russian.
 
 ## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/panel.jpg" alt="The panel's overview: host graphs and every server in front of its landscape" width="820">
+</p>
 
 | | |
 |---|---|
@@ -110,8 +118,45 @@ terminates TLS (Caddy, nginx, Traefik) in front of port 8080 and set
 
 ## Give players the launcher
 
-Send them `relic-launcher-*` from the same release. On first start it asks for
-your domain and an invite code, if your registration policy needs one.
+Send them the file for their system from the
+[latest release](https://github.com/redstone-md/relic/releases/latest):
+
+| System | File |
+|---|---|
+| Windows 10 and 11 | `relic-launcher-windows-x86_64-setup.exe` |
+| macOS 11 and newer, Intel and Apple silicon | `relic-launcher-macos-universal.dmg` |
+| Debian 12, Ubuntu 22.04 and newer | `relic-launcher-linux-x86_64.deb` |
+| Fedora and its relatives | `relic-launcher-linux-x86_64.rpm` |
+| Any other Linux | the command below |
+
+```sh
+curl -fsSL https://github.com/redstone-md/relic/releases/latest/download/install.sh | bash
+```
+
+The Windows installer and the script need no administrator rights, and the
+launcher they install updates itself. One that came from a `.deb` or `.rpm`
+cannot replace its own file; it says when a new version is out and opens the
+download page. Removing the launcher keeps worlds and settings.
+
+The builds carry no paid certificate, so each system asks once:
+
+- Windows: "More info", then "Run anyway".
+- macOS: open the app, close the warning, then "Open Anyway" in System
+  Settings, Privacy & Security.
+
+The plain `relic-launcher-*` binaries run without installing anything. On
+first start the launcher asks for your domain and an invite code, if your
+registration policy needs one.
+
+### Looks
+
+"Look" in the launcher's settings changes the home screen: Panorama, Shelf,
+Island or Library. The server's colors apply to all four. A server without a
+banner of its own gets one of five landscapes, picked in the panel.
+
+<p align="center">
+  <img src="docs/screenshots/launcher-looks.jpg" alt="The home screen in four looks: Panorama, Shelf, Island and Library" width="820">
+</p>
 
 ## Build from source
 
@@ -139,14 +184,16 @@ crates/
   launcher-client   the launcher
 web/                the admin panel (React, built into the daemon)
 deploy/             systemd unit
+packaging/          installers of the launcher
 docs/               product requirements (in Russian), images
 ```
 
 ## Releases and signing
 
 Pushing a tag `vX.Y.Z` that matches the version in `Cargo.toml` builds every
-binary, signs each one with [minisign](https://jedisct1.github.io/minisign/)
-and publishes a GitHub release with `SHA256SUMS`. The public key is compiled
+binary and installer, signs each one with
+[minisign](https://jedisct1.github.io/minisign/) and publishes a GitHub
+release with `SHA256SUMS`. The public key is compiled
 into the launcher, so only releases signed with the matching secret key are
 accepted as updates.
 
@@ -184,12 +231,10 @@ covers the setup and the checks CI runs.
 
 ## Credits
 
-- Block textures in the launcher scenes come from the resource pack
-  [Trailers Vision](https://modrinth.com/resourcepack/trailers-vision) by
-  DiamondIsntHere and Roxtro, CC BY 4.0.
-- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by
-  CodeMan38 and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by
-  JetBrains, both under the SIL Open Font License 1.1.
+- The launcher is set in [Rubik](https://github.com/googlefonts/rubik) by the
+  Rubik Project Authors, SIL Open Font License 1.1.
+- Its landscapes are made by the project itself, with
+  [Blender](https://www.blender.org) and the scripts in `packaging/art`.
 
 Details are in
 [`crates/launcher-client/assets/CREDITS.md`](crates/launcher-client/assets/CREDITS.md).

@@ -152,7 +152,7 @@ function Storage({ instance, onOpen }: { instance: Instance; onOpen: (folder: st
     <Tile className="gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <TileLabel icon="gauge">{t("Storage")}</TileLabel>
-        <p className="font-pixel text-sm leading-6 tabular">{bytes(total)}</p>
+        <p className="text-2xl leading-8 font-bold tracking-tight tabular">{bytes(total)}</p>
       </div>
       <div className="flex h-3 gap-px" aria-hidden>
         {shares.map((share, index) => (
@@ -697,7 +697,7 @@ export function FilesTab({ instance }: { instance: Instance }) {
                       <span className={cn("truncate", entry.dir && "font-medium")}>{shown}</span>
                       {entry.pack && !inTrash && (
                         <span
-                          className="shrink-0 border px-1.5 text-xs text-muted-foreground"
+                          className="shrink-0 rounded-md border px-1.5 text-xs text-muted-foreground"
                           title={t(
                             "Placed here from the modpack. The next deploy puts the modpack's version back.",
                           )}
@@ -881,7 +881,7 @@ export function FilesTab({ instance }: { instance: Instance }) {
                   if (editing && changed && !save.isPending) save.mutate(editing);
                 }
               }}
-              className="min-h-0 flex-1 resize-none border bg-background p-3 font-mono text-[13px] leading-5 whitespace-pre outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-0 flex-1 resize-none rounded-xl border bg-background p-4 font-mono text-[13px] leading-5 whitespace-pre outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           )}
           <DialogFooter>

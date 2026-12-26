@@ -52,7 +52,7 @@ impl Locale {
                 .unwrap_or_else(|(resource, _)| resource);
             let mut bundle = FluentBundle::new_concurrent(vec![self.id.clone()]);
             // The marks Fluent puts around blanks for mixed left-to-right
-            // and right-to-left text show up as boxes in the pixel font.
+            // and right-to-left text show up as boxes in some fonts.
             bundle.set_use_isolating(false);
             let _ = bundle.add_resource(resource);
             bundle
@@ -215,6 +215,17 @@ messages! {
     LanguageAuto => "language-auto";
     LanguageFollowsSystem => "language-follows-system" (name);
 
+    Look => "look";
+    LookInUse => "look-in-use";
+    LookPanorama => "look-panorama";
+    LookPanoramaHint => "look-panorama-hint";
+    LookShelf => "look-shelf";
+    LookShelfHint => "look-shelf-hint";
+    LookIsland => "look-island";
+    LookIslandHint => "look-island-hint";
+    LookLibrary => "look-library";
+    LookLibraryHint => "look-library-hint";
+
     ConnectHint => "connect-hint";
     ServerAddress => "server-address";
     Connect => "connect";
@@ -259,8 +270,6 @@ messages! {
     OnlinePlaying => "online-playing" (online, max);
     NothingToPlay => "nothing-to-play";
     Servers => "servers";
-    Server => "server";
-    PlayingNow => "playing-now";
     Mods => "mods" (count);
     News => "news";
     NewsDated => "news-dated" (date);
@@ -270,6 +279,7 @@ messages! {
     Playing => "playing";
     TryAgain => "try-again";
     RestartToUpdate => "restart-to-update" (version);
+    UpdateReleased => "update-released" (version);
 
     Skin => "skin";
     Arms => "arms";

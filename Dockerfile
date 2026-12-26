@@ -7,6 +7,8 @@ RUN npm install -g pnpm@9
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
+# The panel shows the landscapes of the launcher.
+COPY crates/launcher-client/assets/art /src/crates/launcher-client/assets/art
 RUN pnpm build
 
 FROM rust:1-bookworm AS build

@@ -3,23 +3,23 @@
 use gpui_kit::component::text::TextView;
 use gpui_kit::component::{ActiveTheme, StyledExt};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, FontWeight, ObjectFit, Window, div, img, px};
+use gpui_kit::{AnyElement, ClickEvent, FontWeight, Window, div, px};
 
 use super::app::Launcher;
 use super::home::label;
 use crate::lang::{Msg, date, t};
 
-use super::widgets::{board, pixel, tile};
+use super::backdrop::cover;
+use super::widgets::{EDGE, GAP, lit, panel, reachable, title, well};
 
 impl Launcher {
-    pub(super) fn news_screen(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let c = &cx.theme().colors;
-        let (accent, ink, dim, hover) = (
-            c.primary,
-            c.primary_foreground,
-            c.muted_foreground,
-            c.secondary,
-        );
+    pub(super) fn news_screen(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let dim = cx.theme().colors.muted_foreground;
+        let (over, on) = (lit(cx), well(cx));
         let news = self.news.clone();
         // The one the player picked, or failing that the newest.
         let open = news
@@ -27,52 +27,60 @@ impl Launcher {
             .find(|item| Some(item.id) == self.news_open)
             .or_else(|| news.first());
 
-        let mut list = tile(cx)
+        let mut list = div()
             .id("news-list")
             .v_flex()
-            .flex_1()
-            .min_h_0()
+            .size_full()
+            .gap_1()
+            .p_2()
             .overflow_y_scroll();
         for (ix, item) in news.iter().enumerate() {
             let chosen = open.is_some_and(|open| open.id == item.id);
             let id = item.id;
+            let picture = item.image_url.as_deref().and_then(|url| self.picture(url));
             list = list.child(
-                div()
-                    .id(("news-row", ix))
-                    .v_flex()
+                reachable(div().id(("news-row", ix)), cx)
+                    .h_flex()
                     .flex_none()
-                    .gap_1()
-                    .px_4()
-                    .py_3()
-                    .border_b_1()
-                    .border_color(cx.theme().colors.border)
+                    .items_center()
+                    .gap_3()
+                    .p_2()
+                    .rounded(px(12.))
                     .cursor_pointer()
-                    .when(chosen, |el| el.bg(accent).text_color(ink))
-                    .when(!chosen, |el| el.hover(move |style| style.bg(hover)))
+                    .when(chosen, |el| el.bg(on))
+                    .when(!chosen, |el| el.hover(move |style| style.bg(over)))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.news_open = Some(id);
                         cx.notify();
                     }))
+                    .children(picture.map(|picture| {
+                        div()
+                            .flex_none()
+                            .w(px(64.))
+                            .h(px(48.))
+                            .child(cover(picture).rounded(px(8.)))
+                    }))
                     .child(
                         div()
-                            .text_xs()
-                            .text_color(if chosen { ink } else { dim })
-                            .child(date(item.published_at)),
-                    )
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(item.title.clone()),
+                            .v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_0p5()
+                            .child(label(date(item.published_at), cx))
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .line_clamp(2)
+                                    .child(item.title.clone()),
+                            ),
                     ),
             );
         }
 
-        let mut article = tile(cx)
+        let mut article = div()
             .id("news-article")
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .p_8()
+            .size_full()
+            .p_7()
             .overflow_y_scroll();
         article = match open {
             Some(item) => article.child(
@@ -81,19 +89,21 @@ impl Launcher {
                     .w_full()
                     .max_w(px(640.))
                     .gap_4()
+                    .text_base()
                     .children(
                         item.image_url
                             .as_deref()
                             .and_then(|url| self.picture(url))
                             .map(|picture| {
-                                img(picture)
+                                div()
+                                    .flex_none()
                                     .w_full()
-                                    .h(px(280.))
-                                    .object_fit(ObjectFit::Cover)
+                                    .h(px(260.))
+                                    .child(cover(picture).rounded(px(12.)))
                             }),
                     )
                     .child(label(date(item.published_at), cx))
-                    .child(pixel(item.title.clone(), 16.))
+                    .child(title(item.title.clone(), 28.))
                     .child(TextView::markdown(
                         ("news", item.id as u64),
                         item.body.clone(),
@@ -102,19 +112,21 @@ impl Launcher {
             None => article.child(div().text_color(dim).child(t(Msg::NoNews))),
         };
 
-        board(cx)
-            .h_flex()
+        div()
+            .v_flex()
             .size_full()
+            .px(EDGE)
+            .pb(EDGE)
+            .child(self.header(t(Msg::News), window, cx))
             .child(
-                board(cx)
-                    .v_flex()
-                    .flex_none()
-                    .w(px(340.))
-                    .h_full()
-                    .child(self.header(t(Msg::News), cx))
-                    .child(list),
+                div()
+                    .h_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .gap(GAP)
+                    .child(panel(cx).flex_none().w(px(320.)).h_full().child(list))
+                    .child(panel(cx).flex_1().min_w_0().h_full().child(article)),
             )
-            .child(article)
             .into_any_element()
     }
 }

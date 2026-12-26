@@ -50,6 +50,10 @@ pub struct Config {
     /// launcher follows the system.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// The look the player chose, as its code. A code this launcher does
+    /// not know, from a newer one, is kept and the first look stands in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<String>,
     /// Where the game goes: modpacks, the files they share, Java. Absent
     /// while it lives next to the launcher's own files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,6 +71,7 @@ impl Default for Config {
             memory_mb: DEFAULT_MEMORY_MB,
             optional: BTreeMap::new(),
             language: None,
+            look: None,
             game_dir: None,
         }
     }

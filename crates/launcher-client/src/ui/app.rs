@@ -11,17 +11,19 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme, StyledExt, Theme};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Entity, Image, ImageFormat, ObjectFit, PathPromptOptions, SharedString,
-    Subscription, Window, div, img,
+    AnyElement, Entity, FocusHandle, Image, ImageFormat, KeyDownEvent, PathPromptOptions,
+    ScrollHandle, SharedString, Subscription, Window, div,
 };
 use image::RgbaImage;
 use relic_proto::{
-    Handshake, InstanceInfo, InstanceStatus, Manifest, NewsItem, Palette, RegistrationPolicy, Scene,
+    Handshake, InstanceInfo, Manifest, NewsItem, Palette, RegistrationPolicy, Scene,
 };
 
-use super::pixels::{self, Stage, Subject};
+use super::doll::Doll;
+use super::figure;
+use super::look::Look;
+use super::motion::arrive;
 use super::theme;
-use super::widgets::{FRAME, canvas};
 use crate::backend::api::{self, Account, Client, Texture};
 use crate::backend::game::{self, Launch};
 use crate::backend::store::{Config, MAX_MEMORY_MB, MIN_MEMORY_MB, Server};
@@ -42,8 +44,31 @@ pub(super) enum Screen {
     Skin,
     Settings,
     Language,
+    Look,
     Mods,
 }
+
+impl Screen {
+    /// Past the sign-in, where a chosen server gives the scene its shape.
+    pub(super) fn inside(self) -> bool {
+        !matches!(
+            self,
+            Screen::Connect | Screen::Login | Screen::Register | Screen::Reset
+        )
+    }
+}
+
+/// A release newer than the launcher that is running.
+#[derive(Clone)]
+pub(super) enum Newer {
+    /// In place already; it runs after a restart.
+    Installed { version: SharedString },
+    /// This copy may not replace itself, so the player gets it from `page`.
+    Released { version: SharedString, page: String },
+}
+
+/// How many servers the number keys can pick between.
+pub(super) const KEYED_SERVERS: usize = 9;
 
 /// How often the launcher asks the server what has changed: modpacks,
 /// their state, news, the theme.
@@ -53,7 +78,7 @@ const REFRESH_EVERY: Duration = Duration::from_secs(30);
 const UPDATE_EVERY: u32 = 60;
 
 /// The face everything is set in unless a server brings its own.
-const BODY: &str = "JetBrains Mono";
+const BODY: &str = "Rubik";
 
 /// The least and the most memory the game may be given.
 pub(super) const MEMORY_RANGE_MB: (u32, u32) = (MIN_MEMORY_MB, MAX_MEMORY_MB);
@@ -209,14 +234,25 @@ pub struct Launcher {
     pub(super) slim: bool,
     /// The news item being read, if the player picked one.
     pub(super) news_open: Option<i64>,
-    /// The shaft behind the chosen server.
-    mine: Entity<Stage>,
+    /// Where the arrow on the catalog of mods leads back to.
+    pub(super) mods_back: Screen,
+    /// Where a row of servers is scrolled to, and the server it was last
+    /// scrolled for.
+    pub(super) servers: ScrollHandle,
+    pub(super) followed: Option<String>,
+    /// Holds the keyboard while no field does, for the launcher's own keys.
+    keys: FocusHandle,
+    /// The large picture shown before the one in view, to fade from.
+    pub(super) before: Option<Arc<Image>>,
+    /// The scene of that picture.
+    pub(super) scene_before: Scene,
+    /// Which way the last choice of a server went: 1 is on, -1 is back.
+    pub(super) heading: f32,
     /// The player's figure on the skin screen.
-    pub(super) doll: Entity<Stage>,
+    pub(super) doll: Entity<Doll>,
     pub(super) play: PlayState,
-    /// The version a finished self-update put in place; it runs after a
-    /// restart.
-    pub(super) updated: Option<SharedString>,
+    /// The newer release the last check came upon.
+    pub(super) newer: Option<Newer>,
 
     pub(super) address: Entity<InputState>,
     pub(super) username: Entity<InputState>,
@@ -240,6 +276,12 @@ impl Launcher {
         let dir = store::data_dir();
         let config = Config::load(&dir);
         lang::set(chosen_language(&config).unwrap_or_else(Lang::system));
+        config
+            .look
+            .as_deref()
+            .and_then(Look::from_code)
+            .unwrap_or_default()
+            .set(cx);
         let saved = config.server.clone();
 
         let text = |window: &mut Window, cx: &mut Context<Self>, placeholder: &'static str| {
@@ -268,8 +310,7 @@ impl Launcher {
         let code = text(window, cx, t(Msg::CodeFromAdmin));
         let current_password = secret(window, cx, t(Msg::CurrentPassword));
         let new_password = secret(window, cx, t(Msg::NewPassword));
-        let mine = cx.new(|_| Stage::new(Subject::Shaft));
-        let doll = cx.new(|_| Stage::new(Subject::Figure));
+        let doll = cx.new(|_| Doll::new());
 
         let mut subscriptions = Vec::new();
         for input in [
@@ -313,10 +354,16 @@ impl Launcher {
             skin: None,
             slim: false,
             news_open: None,
-            mine,
+            mods_back: Screen::Home,
+            servers: ScrollHandle::new(),
+            followed: None,
+            keys: cx.focus_handle(),
+            before: None,
+            scene_before: Scene::default(),
+            heading: 1.,
             doll,
             play: PlayState::Idle,
-            updated: None,
+            newer: None,
             address,
             username,
             password,
@@ -344,7 +391,7 @@ impl Launcher {
                 round = round.wrapping_add(1);
                 let alive = this.update_in(cx, |this, window, cx| {
                     this.refresh(window, cx);
-                    if round.is_multiple_of(UPDATE_EVERY) && this.updated.is_none() {
+                    if round.is_multiple_of(UPDATE_EVERY) && this.newer.is_none() {
                         this.self_update(window, cx);
                     }
                 });
@@ -480,13 +527,17 @@ impl Launcher {
             let Some(found) = update::check().await? else {
                 return Ok(None);
             };
+            let version = found.version.to_string().into();
+            if !update::can_install() {
+                return Ok(update::page(&found).map(|page| Newer::Released { version, page }));
+            }
             update::install(&found, &dir).await?;
-            Ok::<_, update::Error>(Some(found.version.to_string()))
+            Ok::<_, update::Error>(Some(Newer::Installed { version }))
         });
         cx.spawn_in(window, async move |this, cx| match task.await {
-            Ok(Ok(Some(version))) => {
+            Ok(Ok(Some(newer))) => {
                 this.update(cx, |this, cx| {
-                    this.updated = Some(version.into());
+                    this.newer = Some(newer);
                     cx.notify();
                 })
                 .ok();
@@ -654,7 +705,12 @@ impl Launcher {
             Screen::Register => self.register(window, cx),
             Screen::Reset => self.reset_password(window, cx),
             Screen::Settings => self.change_password(window, cx),
-            Screen::Home | Screen::News | Screen::Skin | Screen::Language | Screen::Mods => {}
+            Screen::Home
+            | Screen::News
+            | Screen::Skin
+            | Screen::Language
+            | Screen::Look
+            | Screen::Mods => {}
         }
     }
 
@@ -705,6 +761,50 @@ impl Launcher {
         cx.notify();
     }
 
+    /// Puts a look on the launcher, now and for the next time.
+    pub(super) fn set_look(&mut self, look: Look, cx: &mut Context<Self>) {
+        self.config.look = Some(look.code().to_owned());
+        self.save_config();
+        look.set(cx);
+        cx.notify();
+    }
+
+    pub(super) fn open_mods(&mut self, back: Screen, cx: &mut Context<Self>) {
+        self.mods_back = back;
+        self.go(Screen::Mods, cx);
+    }
+
+    /// The screen the arrow, and Escape, lead back to.
+    fn back(&self) -> Option<Screen> {
+        match self.screen {
+            Screen::News | Screen::Skin | Screen::Settings => Some(Screen::Home),
+            Screen::Language | Screen::Look => Some(Screen::Settings),
+            Screen::Mods => Some(self.mods_back),
+            Screen::Register | Screen::Reset => Some(Screen::Login),
+            Screen::Connect | Screen::Login | Screen::Home => None,
+        }
+    }
+
+    /// Escape goes back; on the home screen a number picks a server.
+    fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.keystroke.modifiers.modified() {
+            return;
+        }
+        let key = event.keystroke.key.as_str();
+        if key == "escape" {
+            if let Some(back) = self.back().filter(|_| !self.busy) {
+                self.go(back, cx);
+            }
+        } else if self.screen == Screen::Home
+            && let Ok(number) = key.parse::<usize>()
+            && (1..=KEYED_SERVERS).contains(&number)
+            && let Some(instance) = self.instances().get(number - 1)
+        {
+            let id = instance.id.clone();
+            self.select(id, window, cx);
+        }
+    }
+
     pub(super) fn read_news(&mut self, id: Option<i64>, cx: &mut Context<Self>) {
         self.news_open = id;
         self.go(Screen::News, cx);
@@ -715,6 +815,13 @@ impl Launcher {
             .as_ref()
             .map(|h| h.registration)
             .unwrap_or(RegistrationPolicy::Closed)
+    }
+
+    pub(super) fn instances(&self) -> &[InstanceInfo] {
+        self.handshake
+            .as_ref()
+            .map(|h| h.instances.as_slice())
+            .unwrap_or_default()
     }
 
     pub(super) fn selected(&self) -> Option<&InstanceInfo> {
@@ -1119,7 +1226,7 @@ impl Launcher {
                 let skin = assets::fetch(&http, &cache, &url).await?;
                 let head = assets::skin_head(&skin, 96)?;
                 let whole = image::load_from_memory(&skin).ok()?.to_rgba8();
-                Some((head, pixels::whole_skin(whole)?))
+                Some((head, figure::whole_skin(whole)?))
             },
             |this, loaded, _, _| {
                 let Some((head, skin)) = loaded else { return };
@@ -1134,7 +1241,7 @@ impl Launcher {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Use as skin".into()),
+            prompt: Some(t(Msg::UploadSkin).into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = chosen.await else {
@@ -1234,6 +1341,11 @@ impl Launcher {
         if matches!(self.play, PlayState::Working { .. } | PlayState::Running) {
             return;
         }
+        let place = |id: &str| self.instances().iter().position(|i| i.id == id);
+        let chosen = self.selected().and_then(|i| place(&i.id));
+        self.heading = if place(&instance) < chosen { -1. } else { 1. };
+        self.before = Some(self.view());
+        self.scene_before = self.scene();
         if let Some(server) = &mut self.config.server {
             server.instance = Some(instance);
         }
@@ -1329,59 +1441,20 @@ impl Launcher {
     }
 }
 
-impl Launcher {
-    /// The picture behind a screen: the chosen modpack's banner, else the
-    /// server's wallpaper, else the shaft.
-    pub(super) fn scene(&self) -> AnyElement {
-        let banner = self
-            .selected()
-            .filter(|_| matches!(self.screen, Screen::Home))
-            .and_then(|instance| instance.banner_url.as_deref())
-            .and_then(|url| self.picture(url));
-        match banner.as_ref().or(self.background.as_ref()) {
-            Some(wallpaper) => img(wallpaper.clone())
-                .size_full()
-                .object_fit(ObjectFit::Cover)
-                .into_any_element(),
-            None => self.mine.clone().into_any_element(),
-        }
-    }
-
-    /// Tells the pictures what they are showing this frame.
-    fn direct(&mut self, cx: &mut Context<Self>) {
-        let accent = cx.theme().colors.primary;
-        let home = matches!(self.screen, Screen::Home);
-        let selected = self.selected().filter(|_| home);
-        let seed = match (selected, &self.handshake) {
-            (Some(instance), _) => pixels::seed_of(&instance.id),
-            (None, Some(handshake)) => pixels::seed_of(&handshake.server_name),
-            (None, None) => pixels::seed_of("relic"),
-        };
-        let online = selected.is_some_and(|i| i.status == InstanceStatus::Running);
-        let scene = selected.map_or(Scene::default(), |i| i.scene);
-        let launch = match &self.play {
-            _ if !home => 0.,
-            PlayState::Working { progress, .. } => 0.25 + progress.unwrap_or(0.) * 0.75,
-            PlayState::Running => 1.,
-            PlayState::Idle | PlayState::Failed(_) => 0.,
-        };
-        self.mine.update(cx, |stage, _| {
-            stage.set_accent(accent);
-            stage.set_shaft(scene, seed, launch, online);
-        });
-        let (skin, slim) = (self.skin.clone(), self.slim);
-        self.doll.update(cx, |stage, _| {
-            stage.set_accent(accent);
-            stage.set_figure(skin, slim);
-        });
-    }
-}
-
 impl Render for Launcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.direct(cx);
+        let (skin, slim, accent) = (self.skin.clone(), self.slim, cx.theme().colors.primary);
+        self.doll
+            .update(cx, |doll, _| doll.wear(skin, slim, accent));
+        // With no field to type in, keys are the launcher's own. A field left
+        // behind on another screen keeps the focus until it is taken away.
+        if window.focused(cx).is_none()
+            || self.screen == Screen::Home && !self.keys.contains_focused(window, cx)
+        {
+            self.keys.focus(window, cx);
+        }
         let theme = cx.theme();
-        let foreground = theme.colors.foreground;
+        let (background, foreground) = (theme.colors.background, theme.colors.foreground);
         let font = theme.font_family.clone();
 
         let screen: AnyElement = match self.screen {
@@ -1392,20 +1465,32 @@ impl Render for Launcher {
             Screen::Skin => self.skin_screen(window, cx),
             Screen::Settings => self.settings_screen(window, cx),
             Screen::Language => self.language_screen(window, cx),
+            Screen::Look => self.looks_screen(window, cx),
             Screen::Mods => self.mods_screen(window, cx),
         };
 
-        // The window is one board: the title bar on top, the screen's tiles
-        // under it, the canvas showing in the gaps between them.
         div()
-            .v_flex()
+            .relative()
             .size_full()
-            .gap(FRAME)
-            .bg(canvas(cx))
+            .track_focus(&self.keys)
+            .on_key_down(cx.listener(Self::key))
+            .bg(background)
             .text_color(foreground)
             .text_sm()
             .font_family(font)
-            .child(self.title_bar(window, cx))
-            .child(div().flex_1().min_h_0().w_full().child(screen))
+            .child(self.backdrop(window, cx))
+            .child(
+                div()
+                    .relative()
+                    .v_flex()
+                    .size_full()
+                    .child(self.title_bar(window, cx))
+                    .child(arrive(
+                        div().flex_1().min_h_0().w_full().child(screen),
+                        SharedString::from(format!("screen-{:?}", self.screen)),
+                        0,
+                        (0., 14.),
+                    )),
+            )
     }
 }

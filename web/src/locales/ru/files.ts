@@ -23,11 +23,6 @@ export default {
   "Download {name}": "Скачать {name}",
   "Delete {name}": "Удалить {name}",
   "Delete {name}?": "Удалить {name}?",
-  "Delete the folder {name}?": "Удалить папку {name}?",
-  "Everything inside it is deleted too. This cannot be undone.":
-    "Всё её содержимое тоже удалится. Отменить это нельзя.",
-  "This cannot be undone. The next modpack deploy puts the file back.":
-    "Отменить это нельзя. При следующей выкладке сборки файл вернётся.",
   "This cannot be undone.": "Отменить это нельзя.",
   "{name} saved": "{name} сохранён",
   "This name is taken": "Это имя занято",
@@ -68,11 +63,12 @@ export default {
   "Look in the launcher": "Вид в лаунчере",
   "What players see behind this modpack. Launchers pick the change up within a minute.":
     "Что игроки видят за этой сборкой. Лаунчеры подхватят изменение в течение минуты.",
-  "Animated scene": "Анимированная сцена",
-  "Drawn by the launcher itself. Shown when there is no banner.":
-    "Её рисует сам лаунчер. Видна, пока нет баннера.",
+  "Built-in scene": "Встроенный пейзаж",
+  "Shown when there is no banner.": "Видна, когда баннера нет.",
+  "The banner below is shown instead. Remove it to see the scene.":
+    "Вместо неё показан баннер ниже. Уберите его, чтобы увидеть пейзаж.",
   "Mine shaft": "Шахта",
-  Deepslate: "Глубинный сланец",
+  "Crystal cave": "Кристальная пещера",
   Forest: "Лес",
   Desert: "Пустыня",
   Snow: "Снег",

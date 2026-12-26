@@ -9,10 +9,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ElementId, FontWeight, ObjectFit, SharedString, Window, div, img, px};
 use relic_proto::{Manifest, ManifestFile};
 
-use super::app::{Launcher, Screen};
+use super::app::Launcher;
 use super::home::label;
 use super::icon::{AnimatedIcon, IconName};
-use super::widgets::{FRAME, Toggle, board, tile};
+use super::widgets::{EDGE, GAP, Toggle, panel, well};
 use crate::backend::sync;
 use crate::lang::{Msg, t, tf};
 
@@ -144,7 +144,7 @@ impl Launcher {
 
     fn mod_card(&self, ix: usize, card: Card, cx: &mut Context<Self>) -> AnyElement {
         let c = &cx.theme().colors;
-        let (dim, well, accent) = (c.muted_foreground, c.secondary, c.primary);
+        let (dim, accent) = (c.muted_foreground, c.primary);
         let id = ElementId::from(("mod", ix));
         let picture = card
             .icon
@@ -156,9 +156,15 @@ impl Launcher {
             .h_flex()
             .items_center()
             .justify_center()
-            .bg(well)
+            .rounded(px(12.))
+            .bg(well(cx))
             .map(|el| match picture {
-                Some(picture) => el.child(img(picture).size_full().object_fit(ObjectFit::Contain)),
+                Some(picture) => el.child(
+                    img(picture)
+                        .size_full()
+                        .rounded(px(12.))
+                        .object_fit(ObjectFit::Contain),
+                ),
                 None => el.child(
                     AnimatedIcon::new((id.clone(), "icon"), IconName::Puzzle, dim).size(px(24.)),
                 ),
@@ -196,7 +202,7 @@ impl Launcher {
                 .into_any_element()
         };
 
-        tile(cx)
+        panel(cx)
             .h_flex()
             .flex_1()
             .min_w_0()
@@ -213,8 +219,7 @@ impl Launcher {
                     .gap_1()
                     .child(
                         div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
+                            .font_weight(FontWeight::BOLD)
                             .truncate()
                             .child(card.title),
                     )
@@ -235,46 +240,50 @@ impl Launcher {
             .into_any_element()
     }
 
-    pub(super) fn mods_screen(&mut self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn mods_screen(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let cards = self.mod_cards();
         let mut grid = div()
             .id("mods")
             .v_flex()
+            // Room for the shadows, which the scrolling would cut.
+            .px(EDGE)
+            .pb(EDGE)
             .flex_1()
             .min_h_0()
-            .gap(FRAME)
+            .gap(GAP)
             .overflow_y_scroll();
         let mut ix = 0;
         let mut cards = cards.into_iter().peekable();
         while cards.peek().is_some() {
-            let mut row = div().h_flex().flex_none().w_full().h(px(112.)).gap(FRAME);
+            let mut row = div().h_flex().flex_none().w_full().h(px(112.)).gap(GAP);
             for _ in 0..COLUMNS {
                 row = match cards.next() {
                     Some(card) => {
                         ix += 1;
                         row.child(self.mod_card(ix, card, cx))
                     }
-                    // A short last row still keeps the width of its tiles.
-                    None => row.child(tile(cx).flex_1().min_w_0().h_full()),
+                    // A short last row still keeps the width of its panels.
+                    None => row.child(div().flex_1().min_w_0().px(px(17.))),
                 };
             }
             grid = grid.child(row);
         }
-        // Whatever height the mods leave is one tile, with the one rule
-        // worth knowing written in it.
-        grid = grid.child(
-            tile(cx)
-                .flex_1()
-                .w_full()
-                .min_h(px(56.))
-                .p_6()
-                .child(label(t(Msg::ModsRule), cx)),
-        );
+        // The one rule worth knowing.
+        grid = grid.child(label(t(Msg::ModsRule), cx).flex_none().py_2());
 
-        board(cx)
+        div()
             .v_flex()
             .size_full()
-            .child(self.header_to(t(Msg::OptionalMods), Screen::Settings, cx))
+            .child(div().px(EDGE).child(self.header_to(
+                t(Msg::OptionalMods),
+                self.mods_back,
+                window,
+                cx,
+            )))
             .child(grid)
             .into_any_element()
     }

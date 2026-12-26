@@ -1,11 +1,30 @@
+import { useId } from "react";
+
 import { SAMPLES } from "@/lib/history";
 import { cn } from "@/lib/utils";
 
+const HEIGHT = 100;
+/** Kept free above and below, so that the line is never cut in half. */
+const MARGIN = 4;
+
+/** A smooth line through `points`: each bend is halfway between two samples. */
+function curve(points: [number, number][]): string {
+  const [first, ...rest] = points;
+  if (!first) return "";
+  let path = `M${first[0]},${first[1]}`;
+  let [px, py] = first;
+  for (const [x, y] of rest) {
+    path += ` Q${px},${py} ${(px + x) / 2},${(py + y) / 2}`;
+    [px, py] = [x, y];
+  }
+  return `${path} L${px},${py}`;
+}
+
 /**
- * The last three minutes as one column per sample, newest on the right.
- * Columns the panel has not measured yet stay as a line on the floor.
+ * The last three minutes as a line over a soft area, newest on the right.
+ * What the panel has not measured yet stays empty.
  */
-export function Bars({
+export function Trend({
   values,
   max,
   label,
@@ -16,54 +35,52 @@ export function Bars({
   label: string;
   className?: string;
 }) {
-  const offset = SAMPLES - values.length;
+  const fill = useId();
   const top = max > 0 ? max : 1;
+  const offset = SAMPLES - values.length;
+  const points = values.map((value, index): [number, number] => {
+    const share = Math.min(1, Math.max(0, value / top));
+    return [offset + index, HEIGHT - MARGIN - share * (HEIGHT - 2 * MARGIN)];
+  });
+  const line = curve(points);
+  const right = SAMPLES - 1;
+
   return (
     <svg
-      viewBox={`0 0 ${SAMPLES} 100`}
+      viewBox={`0 0 ${right} ${HEIGHT}`}
       preserveAspectRatio="none"
-      shapeRendering="crispEdges"
       role="img"
       aria-label={label}
-      className={cn("h-16 w-full text-primary", className)}
+      className={cn("h-16 w-full overflow-visible text-primary", className)}
     >
-      {Array.from({ length: SAMPLES }, (_, slot) => {
-        const value = slot >= offset ? values[slot - offset]! : undefined;
-        const height = value === undefined ? 0 : Math.min(100, Math.max(0, (value / top) * 100));
-        return (
-          <g key={slot}>
-            <rect x={slot + 0.15} y={97} width={0.7} height={3} className="fill-muted" />
-            {height > 0 && (
-              <rect
-                x={slot + 0.15}
-                y={100 - Math.max(3, height)}
-                width={0.7}
-                height={Math.max(3, height)}
-                fill="currentColor"
-              />
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** A share of a whole, as a bar that fills from the left. */
-export function Meter({ value, label }: { value: number; label: string }) {
-  return (
-    <div
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(value)}
-      className="h-2.5 bg-muted"
-    >
-      <div
-        className="h-full bg-primary transition-[width] duration-500"
-        style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+      <defs>
+        <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity={0.32} />
+          <stop offset="1" stopColor="currentColor" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <line
+        x1={0}
+        x2={right}
+        y1={HEIGHT}
+        y2={HEIGHT}
+        className="stroke-border"
+        vectorEffect="non-scaling-stroke"
       />
-    </div>
+      {points.length > 1 && (
+        <>
+          <path d={`${line} L${right},${HEIGHT} L${offset},${HEIGHT} Z`} fill={`url(#${fill})`} />
+          <path
+            d={line}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </>
+      )}
+    </svg>
   );
 }

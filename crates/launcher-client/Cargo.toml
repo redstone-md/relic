@@ -45,5 +45,46 @@ fs-err = { version = "3.3.2", features = ["tokio"] }
 fluent-syntax = "0.12.0"
 tempfile = "3.27.0"
 
+# The icon and the version Explorer shows for the program.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"
+
 [lints]
 workspace = true
+
+# Packages for Linux. Both leave out what the binary links against, which the
+# tools find by themselves; listed here is what GPUI only opens at run time.
+[package.metadata.deb]
+name = "relic-launcher"
+maintainer = "Relic contributors <noreply@github.com>"
+copyright = "Relic contributors"
+license-file = ["../../LICENSE", "0"]
+section = "games"
+priority = "optional"
+depends = "$auto, libvulkan1, libfontconfig1, libwayland-client0"
+recommends = "mesa-vulkan-drivers, xdg-desktop-portal"
+extended-description = """\
+Relic installs Minecraft with the mods a private server needs, keeps them \
+in sync and starts the game."""
+assets = [
+    ["target/release/relic-launcher", "usr/bin/", "755"],
+    ["../../packaging/linux/relic-launcher.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/icons/relic.svg", "usr/share/icons/hicolor/scalable/apps/relic-launcher.svg", "644"],
+    ["../../packaging/icons/relic.png", "usr/share/icons/hicolor/256x256/apps/relic-launcher.png", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "relic-launcher"
+summary = "Launcher for private modded Minecraft servers"
+assets = [
+    { source = "target/release/relic-launcher", dest = "/usr/bin/relic-launcher", mode = "755" },
+    { source = "../../packaging/linux/relic-launcher.desktop", dest = "/usr/share/applications/relic-launcher.desktop", mode = "644" },
+    { source = "../../packaging/icons/relic.svg", dest = "/usr/share/icons/hicolor/scalable/apps/relic-launcher.svg", mode = "644" },
+    { source = "../../packaging/icons/relic.png", dest = "/usr/share/icons/hicolor/256x256/apps/relic-launcher.png", mode = "644" },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/relic-launcher/LICENSE", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+"libvulkan.so.1()(64bit)" = "*"
+"libfontconfig.so.1()(64bit)" = "*"
+"libwayland-client.so.0()(64bit)" = "*"

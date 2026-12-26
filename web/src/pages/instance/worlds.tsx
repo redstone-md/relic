@@ -115,10 +115,10 @@ export function WorldsTab({ instance }: { instance: Instance }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="grid gap-1">
               <TileLabel icon="earth">{t("Current world")}</TileLabel>
-              <p className="font-pixel text-sm leading-6">{level}</p>
+              <p className="text-2xl leading-8 font-bold tracking-tight">{level}</p>
             </div>
             {exists && (
-              <p className="font-pixel text-sm leading-6 tabular">
+              <p className="text-2xl leading-8 font-bold tracking-tight tabular">
                 {usage.data ? bytes(total) : "—"}
               </p>
             )}
@@ -129,7 +129,7 @@ export function WorldsTab({ instance }: { instance: Instance }) {
               {t("The server generates one at its first start. To play an existing world, upload it as a zip.")}
             </StartPrompt>
           ) : (
-            <ul className="grid border">
+            <ul className="grid rounded-xl border">
               {present.map((part) => {
                 const entry = root.data!.find((item) => item.name === part.folder)!;
                 const weight = size(part.folder);

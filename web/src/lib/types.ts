@@ -72,7 +72,7 @@ export interface InstanceUpdate {
   scene?: Scene;
 }
 
-/** The launcher's built-in animated backdrops. */
+/** The launcher's built-in landscapes. */
 export type Scene = "mine" | "deep" | "forest" | "desert" | "snow";
 
 /** One file or folder in an instance's directory. */

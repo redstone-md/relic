@@ -12,6 +12,7 @@ import {
   PageHeader,
   Tile,
 } from "@/components/common";
+import { PlayerHead } from "@/components/head/player-head";
 import { Icon } from "@/components/icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -413,8 +414,9 @@ function Accounts() {
               const where = playing.get(user.username.toLowerCase());
               const self = user.id === me.data?.id;
               return (
-                <TableRow key={user.id}>
+                <TableRow key={user.id} data-gaze>
                   <TableCell>
+                    <PlayerHead name={user.username} className="mr-3 align-middle" />
                     <span className="font-medium">{user.username}</span>
                     {user.role === "admin" && (
                       <Badge variant="secondary" className="ml-2">

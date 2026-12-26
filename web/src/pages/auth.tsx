@@ -2,26 +2,27 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { ActionButton, ErrorNote, Field } from "@/components/common";
-import { Icon } from "@/components/icon";
+import { Brand } from "@/components/shell";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { keys } from "@/lib/queries";
+import { SCENES } from "@/lib/scenes";
 import type { User } from "@/lib/types";
 
+/** The way in, in front of the landscape the launcher opens with. */
 function Frame({ title, lead, children }: { title: string; lead: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh place-items-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center gap-3" data-icon-trigger>
-          <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <Icon name="pickaxe" size={22} appear />
-          </span>
-          <span className="font-pixel text-lg">Relic</span>
+    <div className="dark relative flex min-h-dvh items-center bg-black p-4 text-foreground sm:p-10 lg:pl-[max(4rem,12vw)]">
+      <img src={SCENES.mine.wide} alt="" className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-0 bg-linear-to-r from-black/70 to-transparent" />
+      <div className="arrive relative w-full max-w-md">
+        <div data-icon-trigger className="mb-6 text-white">
+          <Brand />
         </div>
-        <div className="bg-background p-6">
-          <h1 className="text-lg font-semibold">{title}</h1>
-          <p className="mt-1 mb-5 text-sm text-muted-foreground">{lead}</p>
+        <div className="rounded-3xl bg-background p-8 shadow-lifted">
+          <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
+          <p className="mt-2 mb-6 text-sm text-muted-foreground">{lead}</p>
           {children}
         </div>
       </div>

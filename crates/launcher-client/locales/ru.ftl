@@ -6,6 +6,19 @@ language-auto = Авто
 language-follows-system = Авто, { $name }
 
 
+## Оформление
+
+look = Оформление
+look-in-use = Включено
+look-panorama = Панорама
+look-panorama-hint = Пейзаж на всё окно, серверы карточками внизу.
+look-shelf = Полка
+look-shelf-hint = Каждый сервер стоит высокой картиной, выбранный раскрыт.
+look-island = Остров
+look-island-hint = Один сервер на экране, его остров в центре.
+look-library = Библиотека
+look-library-hint = Спокойный список слева, выбранный сервер справа.
+
 ## Подключение и вход
 
 connect-hint = Введите адрес сервера, на котором играете.
@@ -54,8 +67,6 @@ game-with-loader = Minecraft { $version } на { $loader }
 online-playing = Онлайн, играют { $online } из { $max }
 nothing-to-play = На этом сервере пока не во что играть.
 servers = Серверы
-server = Сервер
-playing-now = сейчас играют
 mods =
     { $count ->
         [one] { $count } мод
@@ -70,6 +81,7 @@ play = ИГРАТЬ
 playing = В ИГРЕ
 try-again = ЕЩЁ РАЗ
 restart-to-update = Перезапустить и обновить до Relic { $version }
+update-released = Вышел Relic { $version }
 
 ## Скин
 
