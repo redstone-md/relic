@@ -34,7 +34,10 @@ changed and starts the game.
   Temurin Java runtime by itself. Minecraft 1.12.2 and newer.
 - Live console, automatic restart after a crash with a growing delay, crash
   reports, scheduled world backups.
-- A file manager with a trash, a game-rules editor, worlds and player lists.
+- A file manager with a trash, worlds and player lists.
+- Game rules with pictures: the message and icon are edited in a copy of the
+  multiplayer list, view distances on a map of chunks, and ready styles fill in
+  several settings at once.
 - Mods from an upload or a search of Modrinth and CurseForge; whole
   modpacks from either catalogue or from a `.mrpack` or CurseForge zip.
   Each jar is inspected to tell client-only, server-only and
@@ -59,6 +62,10 @@ changed and starts the game.
 - Installers for Windows, macOS and Linux. English and Russian.
 
 ## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/panel.jpg" alt="The panel's overview: host graphs and every server in front of its landscape" width="820">
+</p>
 
 | | |
 |---|---|
