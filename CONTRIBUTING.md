@@ -46,11 +46,13 @@ means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
 - Every string a person reads exists in English and Russian: the panel keeps
   its translations in `web/src/locales`, the launcher in
   `crates/launcher-client/locales`.
-- Interface copy is plain and in sentence case. The panel and the launcher
-  use square corners throughout.
-- The launcher has four looks (`crates/launcher-client/src/ui/look.rs`). Build
-  screens from `tile`, `board` and `seam` so that they fit all of them, and
-  look at a change in each.
+- Interface copy is plain and in sentence case. The panel uses square corners
+  throughout; the launcher takes its corners and gaps from `ui/widgets.rs`.
+- The launcher has four looks (`crates/launcher-client/src/ui/look.rs`). They
+  share the parts in `ui/home/parts.rs`; look at a change there in each, with
+  a light and a dark palette.
+- The launcher's landscapes are rendered by `packaging/art`. Change a scene
+  there and render it again; do not edit the pictures.
 - Installers live in `packaging/`. A pull request that touches them runs
   `.github/workflows/launcher.yml`, which builds and tries every one.
 - A change to the protocol between daemon and launcher goes into

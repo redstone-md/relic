@@ -143,11 +143,12 @@ registration policy needs one.
 
 ### Looks
 
-"Look" in the launcher's settings changes how it is laid out: Board, Hotbar,
-Shelf or List. The server's colors apply to all four.
+"Look" in the launcher's settings changes the home screen: Panorama, Shelf,
+Island or Library. The server's colors apply to all four. A server without a
+banner of its own gets one of five landscapes, picked in the panel.
 
 <p align="center">
-  <img src="docs/screenshots/launcher-looks.png" alt="The home screen in four looks: Board, Hotbar, Shelf and List" width="820">
+  <img src="docs/screenshots/launcher-looks.jpg" alt="The home screen in four looks: Panorama, Shelf, Island and Library" width="820">
 </p>
 
 ## Build from source
@@ -223,12 +224,10 @@ covers the setup and the checks CI runs.
 
 ## Credits
 
-- Block textures in the launcher scenes come from the resource pack
-  [Trailers Vision](https://modrinth.com/resourcepack/trailers-vision) by
-  DiamondIsntHere and Roxtro, CC BY 4.0.
-- [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by
-  CodeMan38 and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by
-  JetBrains, both under the SIL Open Font License 1.1.
+- The launcher is set in [Rubik](https://github.com/googlefonts/rubik) by the
+  Rubik Project Authors, SIL Open Font License 1.1.
+- Its landscapes are made by the project itself, with
+  [Blender](https://www.blender.org) and the scripts in `packaging/art`.
 
 Details are in
 [`crates/launcher-client/assets/CREDITS.md`](crates/launcher-client/assets/CREDITS.md).

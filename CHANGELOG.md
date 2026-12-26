@@ -8,12 +8,12 @@ Notable changes to Relic. The format follows
 
 ### Added
 
-- Four looks for the launcher, picked in its settings: Board, Hotbar, Shelf
-  and List. Each lays the home screen out in its own way.
+- Four looks for the launcher, picked in its settings: Panorama, Shelf, Island
+  and Library. Each lays the home screen out in its own way.
 - Installers for the launcher: a setup program for Windows, a disk image for
   macOS that runs on Intel and Apple silicon, `.deb` and `.rpm` packages, and
   an install script for any other Linux.
-- The launcher works from the keyboard: Tab reaches every tile, Escape goes
+- The launcher works from the keyboard: Tab reaches every button, Escape goes
   back, and 1 to 9 pick a server on the home screen.
 - A launcher that cannot replace its own file, such as one from a package,
   says when a new version is out and links to it.
@@ -21,6 +21,10 @@ Notable changes to Relic. The format follows
 
 ### Changed
 
+- The launcher is redrawn: a landscape and a floating island for each of the
+  five scenes in place of the animated shaft, large type, rounded panels and
+  one typeface, Rubik.
+- The figure on the skin screen is smooth, and at rest costs nothing to show.
 - The launcher no longer needs the Visual C++ runtime on Windows, and the
   Linux build runs on Debian 12 and Ubuntu 22.04.
 - Launcher settings: optional mods, look and language share one row, and a
