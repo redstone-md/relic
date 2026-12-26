@@ -154,7 +154,7 @@ async fn run(launch: Launch, events: &UnboundedSender<Event>) -> Result<(), Erro
             *last = (label.to_owned(), percent);
             let _ = events.send(Event::Step {
                 label: label.to_owned(),
-                progress: (total > 0).then(|| done as f32 / total as f32),
+                progress: (total > 0).then_some(done as f32 / total as f32),
             });
         }
     };
