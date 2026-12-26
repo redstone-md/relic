@@ -17,6 +17,8 @@ export default defineConfig({
     },
   },
   build: {
+    // The daemon's content policy takes fonts as files, not as `data:`.
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     outDir: "dist",
     emptyOutDir: true,
     assetsDir: "assets",

@@ -17,6 +17,15 @@ Notable changes to Relic. The format follows
   back, and 1 to 9 pick a server on the home screen.
 - A launcher that cannot replace its own file, such as one from a package,
   says when a new version is out and links to it.
+- Panel: the message of the day is typed straight into a copy of the
+  multiplayer list, in its colors, with alignment and a warning when a line is
+  too wide. The server icon is cut from any picture or from the server's
+  landscape.
+- Panel: ready styles (with friends, public, one life, building) that fill in
+  several game rules, picture cards for the game mode and difficulty, and a map
+  of chunks for the view and simulation distances.
+- Panel: players are shown with the head of their skin, which turns to the
+  pointer.
 - An icon for the launcher in Windows Explorer and in Linux docks.
 
 ### Changed
@@ -24,6 +33,9 @@ Notable changes to Relic. The format follows
 - The launcher is redrawn: a landscape and a floating island for each of the
   five scenes in place of the animated shaft, large type, rounded panels and
   one typeface, Rubik.
+- The panel is redrawn to match the launcher: a sidebar with every server, each
+  in front of its landscape, smooth graphs, a scene picker made of pictures and
+  a preview that looks like the real launcher.
 - The launcher moves: servers unfold, islands drift, the landscape, the buttons
   and the progress bar glide from one state to the next.
 - The figure on the skin screen is smooth, and at rest costs nothing to show.
@@ -36,6 +48,7 @@ Notable changes to Relic. The format follows
 
 ### Fixed
 
+- The panel's content policy blocked its smaller font files.
 - Text on orange and other mid-tone accent colors is dark where white was
   hard to read.
 - The whole reason a launch failed is in a tooltip; it used to be cut at two
