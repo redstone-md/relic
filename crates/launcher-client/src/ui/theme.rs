@@ -47,12 +47,27 @@ fn luminance(color: Hsla) -> f32 {
     0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b
 }
 
-/// Black or white, whichever reads on top of `color`.
+/// How far apart two colors are to the eye, 1 to 21, as WCAG counts it.
+fn contrast(a: Hsla, b: Hsla) -> f32 {
+    let light = |color: Hsla| {
+        let rgb = Rgba::from(color);
+        let linear = |v: f32| match v <= 0.04045 {
+            true => v / 12.92,
+            false => ((v + 0.055) / 1.055).powf(2.4),
+        };
+        0.2126 * linear(rgb.r) + 0.7152 * linear(rgb.g) + 0.0722 * linear(rgb.b)
+    };
+    let (a, b) = (light(a), light(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// Black or white, whichever reads better on top of `color`.
 fn on(color: Hsla) -> Hsla {
-    if luminance(color) > 0.55 {
-        hsla(0., 0., 0.07, 1.)
+    let (black, white) = (hsla(0., 0., 0.07, 1.), hsla(0., 0., 1., 1.));
+    if contrast(color, black) >= contrast(color, white) {
+        black
     } else {
-        hsla(0., 0., 1., 1.)
+        white
     }
 }
 
@@ -217,5 +232,7 @@ mod tests {
     fn text_on_a_color_contrasts_with_it() {
         assert!(on(parse_hex("#ffe066").unwrap()).l < 0.5);
         assert!(on(parse_hex("#1f3a8a").unwrap()).l > 0.5);
+        // White on this orange has a contrast of 2.9, too little to read.
+        assert!(on(parse_hex("#fb7013").unwrap()).l < 0.5);
     }
 }
