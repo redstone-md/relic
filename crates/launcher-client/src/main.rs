@@ -31,6 +31,8 @@ fn main() {
             let bounds = Bounds::centered(None, size(px(1040.), px(660.)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                // Matches the .desktop file, so that a dock shows its icon.
+                app_id: Some("relic-launcher".into()),
                 window_min_size: Some(size(px(900.), px(580.))),
                 // The launcher draws its own title bar; the name is still what
                 // the taskbar shows.

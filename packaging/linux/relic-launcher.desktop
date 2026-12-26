@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Relic
+GenericName=Minecraft launcher
+GenericName[ru]=Лаунчер Minecraft
+Comment=Play on private modded Minecraft servers
+Comment[ru]=Игра на закрытых серверах Minecraft с модами
+Exec=relic-launcher
+Icon=relic-launcher
+Terminal=false
+Categories=Game;
+Keywords=minecraft;mods;launcher;
+StartupWMClass=relic-launcher
