@@ -130,7 +130,7 @@ pub fn apply(palette: &Palette, font: Option<SharedString>, cx: &mut App) {
         t.background = c.background;
         t.foreground = c.text;
         t.border = c.border;
-        t.input = c.border;
+        t.input = alpha(c.text, 0.14);
         t.ring = c.accent;
         t.caret = c.text;
         t.selection = alpha(c.accent, 0.35);
@@ -184,9 +184,8 @@ pub fn apply(palette: &Palette, font: Option<SharedString>, cx: &mut App) {
         t.overlay = alpha(hsla(0., 0., 0., 1.), if dark { 0.6 } else { 0.35 });
         t.window_border = c.border;
 
-        // Square everywhere: the launcher is built from blocks.
-        theme.radius = px(0.);
-        theme.radius_lg = px(0.);
+        theme.radius = px(12.);
+        theme.radius_lg = px(18.);
         if let Some(font) = font {
             theme.font_family = font;
         }

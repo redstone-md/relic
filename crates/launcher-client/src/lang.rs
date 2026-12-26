@@ -52,7 +52,7 @@ impl Locale {
                 .unwrap_or_else(|(resource, _)| resource);
             let mut bundle = FluentBundle::new_concurrent(vec![self.id.clone()]);
             // The marks Fluent puts around blanks for mixed left-to-right
-            // and right-to-left text show up as boxes in the pixel font.
+            // and right-to-left text show up as boxes in some fonts.
             bundle.set_use_isolating(false);
             let _ = bundle.add_resource(resource);
             bundle
@@ -217,14 +217,14 @@ messages! {
 
     Look => "look";
     LookInUse => "look-in-use";
-    LookBoard => "look-board";
-    LookBoardHint => "look-board-hint";
-    LookHotbar => "look-hotbar";
-    LookHotbarHint => "look-hotbar-hint";
+    LookPanorama => "look-panorama";
+    LookPanoramaHint => "look-panorama-hint";
     LookShelf => "look-shelf";
     LookShelfHint => "look-shelf-hint";
-    LookList => "look-list";
-    LookListHint => "look-list-hint";
+    LookIsland => "look-island";
+    LookIslandHint => "look-island-hint";
+    LookLibrary => "look-library";
+    LookLibraryHint => "look-library-hint";
 
     ConnectHint => "connect-hint";
     ServerAddress => "server-address";

@@ -1,23 +1,22 @@
-//! The launcher's looks. A look decides where things stand on the home
-//! screen and what tiles are made of everywhere else; the colors stay the
-//! server's in all of them.
+//! The launcher's looks. A look decides how the home screen is laid out; the
+//! colors stay the server's in all of them.
 
-use gpui_kit::{App, Global, Pixels, px};
+use gpui_kit::{App, Global};
 
 use crate::lang::{Msg, t};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Look {
-    /// Tiles edge to edge around the scene.
+    /// The landscape fills the window, the servers are cards along the
+    /// bottom.
     #[default]
-    Board,
-    /// The scene fills the window and everything floats over it, servers in
-    /// a row of slots along the bottom.
-    Hotbar,
-    /// A server is a spine on a shelf; the chosen one stands open.
+    Panorama,
+    /// Every server is a tall picture; the chosen one stands open.
     Shelf,
-    /// Rows of text and no moving pictures.
-    List,
+    /// One server at a time: its island in front of its name.
+    Island,
+    /// A plain list with the chosen server beside it.
+    Library,
 }
 
 /// The look in use, where every tile can ask for it.
@@ -26,15 +25,15 @@ struct Current(Look);
 impl Global for Current {}
 
 impl Look {
-    pub const ALL: [Look; 4] = [Look::Board, Look::Hotbar, Look::Shelf, Look::List];
+    pub const ALL: [Look; 4] = [Look::Panorama, Look::Shelf, Look::Island, Look::Library];
 
     /// How the settings file writes it down.
     pub fn code(self) -> &'static str {
         match self {
-            Look::Board => "board",
-            Look::Hotbar => "hotbar",
+            Look::Panorama => "panorama",
             Look::Shelf => "shelf",
-            Look::List => "list",
+            Look::Island => "island",
+            Look::Library => "library",
         }
     }
 
@@ -44,19 +43,19 @@ impl Look {
 
     pub fn name(self) -> &'static str {
         t(match self {
-            Look::Board => Msg::LookBoard,
-            Look::Hotbar => Msg::LookHotbar,
+            Look::Panorama => Msg::LookPanorama,
             Look::Shelf => Msg::LookShelf,
-            Look::List => Msg::LookList,
+            Look::Island => Msg::LookIsland,
+            Look::Library => Msg::LookLibrary,
         })
     }
 
     pub fn hint(self) -> &'static str {
         t(match self {
-            Look::Board => Msg::LookBoardHint,
-            Look::Hotbar => Msg::LookHotbarHint,
+            Look::Panorama => Msg::LookPanoramaHint,
             Look::Shelf => Msg::LookShelfHint,
-            Look::List => Msg::LookListHint,
+            Look::Island => Msg::LookIslandHint,
+            Look::Library => Msg::LookLibraryHint,
         })
     }
 
@@ -67,25 +66,6 @@ impl Look {
 
     pub fn set(self, cx: &mut App) {
         cx.set_global(Current(self));
-    }
-
-    /// The gap between tiles.
-    pub fn seam(self) -> Pixels {
-        match self {
-            Look::Board | Look::List => px(1.),
-            Look::Shelf => px(4.),
-            Look::Hotbar => px(8.),
-        }
-    }
-
-    /// Whether the scene lies behind the whole window, with tiles over it.
-    pub fn floats(self) -> bool {
-        self == Look::Hotbar
-    }
-
-    /// Whether a screen without a picture of its own shows the scene.
-    pub fn has_scene(self) -> bool {
-        self != Look::List
     }
 }
 

@@ -11,18 +11,16 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme, StyledExt, Theme};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Entity, FocusHandle, Image, ImageFormat, KeyDownEvent, ObjectFit,
-    PathPromptOptions, SharedString, Subscription, Window, div, img, px,
+    AnyElement, Entity, FocusHandle, Image, ImageFormat, KeyDownEvent, PathPromptOptions,
+    ScrollHandle, SharedString, Subscription, Window, div,
 };
 use image::RgbaImage;
-use relic_proto::{
-    Handshake, InstanceInfo, InstanceStatus, Manifest, NewsItem, Palette, RegistrationPolicy, Scene,
-};
+use relic_proto::{Handshake, InstanceInfo, Manifest, NewsItem, Palette, RegistrationPolicy};
 
+use super::doll::Doll;
+use super::figure;
 use super::look::Look;
-use super::pixels::{self, Stage, Subject};
 use super::theme;
-use super::widgets::{canvas, seam};
 use crate::backend::api::{self, Account, Client, Texture};
 use crate::backend::game::{self, Launch};
 use crate::backend::store::{Config, MAX_MEMORY_MB, MIN_MEMORY_MB, Server};
@@ -49,7 +47,7 @@ pub(super) enum Screen {
 
 impl Screen {
     /// Past the sign-in, where a chosen server gives the scene its shape.
-    fn inside(self) -> bool {
+    pub(super) fn inside(self) -> bool {
         !matches!(
             self,
             Screen::Connect | Screen::Login | Screen::Register | Screen::Reset
@@ -77,7 +75,7 @@ const REFRESH_EVERY: Duration = Duration::from_secs(30);
 const UPDATE_EVERY: u32 = 60;
 
 /// The face everything is set in unless a server brings its own.
-const BODY: &str = "JetBrains Mono";
+const BODY: &str = "Rubik";
 
 /// The least and the most memory the game may be given.
 pub(super) const MEMORY_RANGE_MB: (u32, u32) = (MIN_MEMORY_MB, MAX_MEMORY_MB);
@@ -235,12 +233,16 @@ pub struct Launcher {
     pub(super) news_open: Option<i64>,
     /// Where the arrow on the catalog of mods leads back to.
     pub(super) mods_back: Screen,
+    /// Where a row of servers is scrolled to, and the server it was last
+    /// scrolled for.
+    pub(super) servers: ScrollHandle,
+    pub(super) followed: Option<String>,
     /// Holds the keyboard while no field does, for the launcher's own keys.
     keys: FocusHandle,
-    /// The shaft behind the chosen server.
-    mine: Entity<Stage>,
+    /// The large picture shown before the one in view, to fade from.
+    pub(super) before: Option<Arc<Image>>,
     /// The player's figure on the skin screen.
-    pub(super) doll: Entity<Stage>,
+    pub(super) doll: Entity<Doll>,
     pub(super) play: PlayState,
     /// The newer release the last check came upon.
     pub(super) newer: Option<Newer>,
@@ -301,8 +303,7 @@ impl Launcher {
         let code = text(window, cx, t(Msg::CodeFromAdmin));
         let current_password = secret(window, cx, t(Msg::CurrentPassword));
         let new_password = secret(window, cx, t(Msg::NewPassword));
-        let mine = cx.new(|_| Stage::new(Subject::Shaft));
-        let doll = cx.new(|_| Stage::new(Subject::Figure));
+        let doll = cx.new(|_| Doll::new());
 
         let mut subscriptions = Vec::new();
         for input in [
@@ -347,8 +348,10 @@ impl Launcher {
             slim: false,
             news_open: None,
             mods_back: Screen::Home,
+            servers: ScrollHandle::new(),
+            followed: None,
             keys: cx.focus_handle(),
-            mine,
+            before: None,
             doll,
             play: PlayState::Idle,
             newer: None,
@@ -1214,7 +1217,7 @@ impl Launcher {
                 let skin = assets::fetch(&http, &cache, &url).await?;
                 let head = assets::skin_head(&skin, 96)?;
                 let whole = image::load_from_memory(&skin).ok()?.to_rgba8();
-                Some((head, pixels::whole_skin(whole)?))
+                Some((head, figure::whole_skin(whole)?))
             },
             |this, loaded, _, _| {
                 let Some((head, skin)) = loaded else { return };
@@ -1329,6 +1332,7 @@ impl Launcher {
         if matches!(self.play, PlayState::Working { .. } | PlayState::Running) {
             return;
         }
+        self.before = Some(self.view());
         if let Some(server) = &mut self.config.server {
             server.instance = Some(instance);
         }
@@ -1424,61 +1428,20 @@ impl Launcher {
     }
 }
 
-impl Launcher {
-    /// The picture behind a screen: the chosen modpack's banner, else the
-    /// server's wallpaper, else the shaft.
-    pub(super) fn scene(&self) -> AnyElement {
-        let banner = self
-            .selected()
-            .filter(|_| self.screen.inside())
-            .and_then(|instance| instance.banner_url.as_deref())
-            .and_then(|url| self.picture(url));
-        match banner.as_ref().or(self.background.as_ref()) {
-            Some(wallpaper) => img(wallpaper.clone())
-                .size_full()
-                .object_fit(ObjectFit::Cover)
-                .into_any_element(),
-            None => self.mine.clone().into_any_element(),
-        }
-    }
-
-    /// Tells the pictures what they are showing this frame.
-    fn direct(&mut self, cx: &mut Context<Self>) {
-        let accent = cx.theme().colors.primary;
-        let selected = self.selected().filter(|_| self.screen.inside());
-        let seed = match (selected, &self.handshake) {
-            (Some(instance), _) => pixels::seed_of(&instance.id),
-            (None, Some(handshake)) => pixels::seed_of(&handshake.server_name),
-            (None, None) => pixels::seed_of("relic"),
-        };
-        let online = selected.is_some_and(|i| i.status == InstanceStatus::Running);
-        let scene = selected.map_or(Scene::default(), |i| i.scene);
-        let launch = match &self.play {
-            PlayState::Working { progress, .. } => 0.25 + progress.unwrap_or(0.) * 0.75,
-            PlayState::Running => 1.,
-            PlayState::Idle | PlayState::Failed(_) => 0.,
-        };
-        self.mine.update(cx, |stage, _| {
-            stage.set_accent(accent);
-            stage.set_shaft(scene, seed, launch, online);
-        });
-        let (skin, slim) = (self.skin.clone(), self.slim);
-        self.doll.update(cx, |stage, _| {
-            stage.set_accent(accent);
-            stage.set_figure(skin, slim);
-        });
-    }
-}
-
 impl Render for Launcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.direct(cx);
-        // With no field to type in, keys are the launcher's own.
-        if window.focused(cx).is_none() {
+        let (skin, slim, accent) = (self.skin.clone(), self.slim, cx.theme().colors.primary);
+        self.doll
+            .update(cx, |doll, _| doll.wear(skin, slim, accent));
+        // With no field to type in, keys are the launcher's own. A field left
+        // behind on another screen keeps the focus until it is taken away.
+        if window.focused(cx).is_none()
+            || self.screen == Screen::Home && !self.keys.contains_focused(window, cx)
+        {
             self.keys.focus(window, cx);
         }
         let theme = cx.theme();
-        let foreground = theme.colors.foreground;
+        let (background, foreground) = (theme.colors.background, theme.colors.foreground);
         let font = theme.font_family.clone();
 
         let screen: AnyElement = match self.screen {
@@ -1493,34 +1456,23 @@ impl Render for Launcher {
             Screen::Mods => self.mods_screen(window, cx),
         };
 
-        // The window is one board: the title bar on top, the screen's tiles
-        // under it, the canvas showing in the gaps between them.
-        let floats = Look::current(cx).floats();
         div()
-            .v_flex()
+            .relative()
             .size_full()
             .track_focus(&self.keys)
             .on_key_down(cx.listener(Self::key))
-            .gap(if floats { px(0.) } else { seam(cx) })
-            .bg(canvas(cx))
+            .bg(background)
             .text_color(foreground)
             .text_sm()
             .font_family(font)
-            .child(self.title_bar(window, cx))
+            .child(self.backdrop(window, cx))
             .child(
                 div()
                     .relative()
-                    .flex_1()
-                    .min_h_0()
-                    .w_full()
-                    .when(floats, |el| el.child(self.scene_layer()))
-                    .child(
-                        div()
-                            .relative()
-                            .size_full()
-                            .when(floats, |el| el.p_4())
-                            .child(screen),
-                    ),
+                    .v_flex()
+                    .size_full()
+                    .child(self.title_bar(window, cx))
+                    .child(div().flex_1().min_h_0().w_full().child(screen)),
             )
     }
 }

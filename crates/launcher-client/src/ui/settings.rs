@@ -13,12 +13,14 @@ use super::icon::{AnimatedIcon, IconName};
 use super::look::Look;
 use crate::lang::{self, Msg, t, tf};
 
-use super::widgets::{Btn, Field, advance, board, hover_beat, pixel, reachable, seam, tile};
+use super::widgets::{
+    Btn, EDGE, Field, GAP, advance, hover_beat, lit, panel, reachable, title, well,
+};
 
 /// One block of the memory bar stands for this much.
 const BLOCK_MB: u32 = 1024;
 
-/// How wide the narrow column of tiles is.
+/// How wide the narrow column of panels is.
 const SIDE: f32 = 340.;
 
 /// Megabytes the way players talk about them.
@@ -45,21 +47,22 @@ fn about(text: impl Into<SharedString>, cx: &App) -> impl IntoElement {
 
 impl Launcher {
     /// Memory: a row of blocks, one per gigabyte. Click one to fill up to it.
-    fn memory_tile(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn memory_panel(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let c = &cx.theme().colors;
-        let (accent, empty, lit, dim) = (c.primary, c.border, c.foreground, c.muted_foreground);
+        let (accent, dim) = (c.primary, c.muted_foreground);
+        let (empty, over) = (well(cx), c.foreground.opacity(0.25));
         let mb = self.config.memory_mb;
         let (least, most) = MEMORY_RANGE_MB;
-        let step = |id: &'static str, sign: &'static str, up: bool, at_end: bool| {
+        let step = |id: &'static str, sign: IconName, up: bool, at_end: bool| {
             Btn::new(id)
-                .label(sign)
+                .icon(sign)
                 .disabled(at_end)
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.nudge_memory(up, cx);
                 }))
         };
 
-        let mut blocks = div().h_flex().w_full().h(px(40.)).gap(px(2.));
+        let mut blocks = div().h_flex().w_full().h(px(36.)).gap(px(4.));
         for ix in 0..most / BLOCK_MB {
             let upto = (ix + 1) * BLOCK_MB;
             blocks = blocks.child(
@@ -68,9 +71,10 @@ impl Launcher {
                     .relative()
                     .flex_1()
                     .h_full()
+                    .rounded(px(6.))
                     .bg(empty)
                     .cursor_pointer()
-                    .hover(move |style| style.bg(lit))
+                    .hover(move |style| style.bg(over))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.set_memory(upto, cx);
                     }))
@@ -81,19 +85,20 @@ impl Launcher {
                             .left_0()
                             .h_full()
                             .w(relative(block_share(ix, mb)))
+                            .rounded(px(6.))
                             .bg(accent),
                     ),
             );
         }
 
-        tile(cx)
+        panel(cx)
             .v_flex()
             .flex_1()
             .min_w_0()
             .h_full()
             .justify_between()
             .gap_4()
-            .p_6()
+            .p_5()
             .child(
                 div()
                     .v_flex()
@@ -111,9 +116,9 @@ impl Launcher {
                     .h_flex()
                     .items_center()
                     .gap_2()
-                    .child(div().flex_1().child(pixel(memory_label(mb), 32.)))
-                    .child(step("memory-less", "-", false, mb <= least))
-                    .child(step("memory-more", "+", true, mb >= most)),
+                    .child(div().flex_1().child(title(memory_label(mb), 44.)))
+                    .child(step("memory-less", IconName::Minus, false, mb <= least))
+                    .child(step("memory-more", IconName::Plus, true, mb >= most)),
             )
             .child(
                 div().v_flex().gap_2().child(blocks).child(
@@ -146,10 +151,10 @@ impl Launcher {
             _ => ("language", IconName::Globe, t(Msg::Language)),
         };
         let c = &cx.theme().colors;
-        let (text, dim, hover) = (c.foreground, c.muted_foreground, c.secondary);
+        let (text, dim, over) = (c.foreground, c.muted_foreground, lit(cx));
         let id = ElementId::from(id);
         let beat = hover_beat(&id, window, cx);
-        tile(cx)
+        panel(cx)
             .id(id.clone())
             .h_flex()
             // Long names get more of the row than short ones.
@@ -158,12 +163,12 @@ impl Launcher {
             .h_full()
             .items_center()
             .gap_2()
-            .px_6()
+            .px_5()
             .font_weight(FontWeight::MEDIUM)
             .when(open, |el| {
                 reachable(el, cx)
                     .cursor_pointer()
-                    .hover(move |style| style.bg(hover))
+                    .hover(move |style| style.bg(over))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| match to {
                         Screen::Mods => this.open_mods(Screen::Settings, cx),
                         to => this.go(to, cx),
@@ -210,19 +215,19 @@ impl Launcher {
     }
 
     /// Where the chosen modpack is on disk, and the ways to see and move it.
-    fn folder_tile(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn folder_panel(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let dim = cx.theme().colors.muted_foreground;
         let path: SharedString = self.pack_dir().display().to_string().into();
         let moved = self.config.game_dir.is_some();
         let playing = self.playing();
-        tile(cx)
+        panel(cx)
             .v_flex()
             .flex_none()
             .w(px(SIDE))
             .h_full()
             .justify_between()
             .gap_3()
-            .p_6()
+            .p_5()
             .child(
                 div()
                     .v_flex()
@@ -282,15 +287,15 @@ impl Launcher {
             .into_any_element()
     }
 
-    fn password_tile(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn password_panel(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let field = |field: Field| div().flex_1().min_w_0().child(field);
-        tile(cx)
+        panel(cx)
             .v_flex()
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_4()
-            .p_6()
+            .gap_3()
+            .p_5()
             .child(
                 div()
                     .v_flex()
@@ -347,9 +352,10 @@ impl Launcher {
     }
 
     /// Who is signed in and where, over the two ways out.
-    fn account_tiles(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn account_panels(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let c = &cx.theme().colors;
-        let (text, danger, hover) = (c.foreground, c.danger, c.secondary);
+        let (text, danger) = (c.foreground, c.danger);
+        let over = lit(cx);
         let address = self
             .config
             .server
@@ -370,7 +376,7 @@ impl Launcher {
                        cx: &mut Context<Self>| {
             let id = ElementId::from(id);
             let beat = hover_beat(&id, window, cx);
-            reachable(tile(cx).id(id.clone()), cx)
+            reachable(panel(cx).id(id.clone()), cx)
                 .h_flex()
                 .flex_1()
                 .h_full()
@@ -381,7 +387,7 @@ impl Launcher {
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(color)
                 .cursor_pointer()
-                .hover(move |style| style.bg(hover))
+                .hover(move |style| style.bg(over))
                 .on_hover(advance(&beat))
                 .child(AnimatedIcon::new((id, "icon"), icon, color).play(*beat.read(cx)))
                 .child(title)
@@ -410,14 +416,14 @@ impl Launcher {
             .flex_none()
             .w(px(SIDE))
             .h_full()
-            .gap(seam(cx))
+            .gap(GAP)
             .child(
-                tile(cx)
+                panel(cx)
                     .v_flex()
                     .flex_1()
                     .min_h_0()
                     .gap_4()
-                    .p_6()
+                    .p_5()
                     .child(heading(
                         "account-heading",
                         IconName::User,
@@ -429,7 +435,7 @@ impl Launcher {
                             .h_flex()
                             .items_center()
                             .gap_3()
-                            .child(self.face("settings-face", cx))
+                            .child(self.face("settings-face", 48., cx))
                             .child(
                                 div()
                                     .v_flex()
@@ -451,7 +457,7 @@ impl Launcher {
                     .h_flex()
                     .flex_none()
                     .h(px(56.))
-                    .gap(seam(cx))
+                    .gap(GAP)
                     .child(sign_out)
                     .child(other),
             )
@@ -463,24 +469,26 @@ impl Launcher {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let gap = seam(cx);
-        let row = || div().h_flex().w_full().gap(gap);
+        let row = || div().h_flex().w_full().gap(GAP);
         // Rows keep the height their words need; a window too short for all
         // three scrolls.
         let rows = div()
             .id("settings-rows")
             .v_flex()
+            // Room for the shadows, which the scrolling would cut.
+            .px(EDGE)
+            .pb(EDGE)
             .flex_1()
             .min_h_0()
-            .gap(gap)
+            .gap(GAP)
             .overflow_y_scroll()
             .child(
                 row()
                     .flex_1()
                     .flex_shrink_0()
-                    .min_h(px(252.))
-                    .child(self.memory_tile(cx))
-                    .child(self.folder_tile(cx)),
+                    .min_h(px(220.))
+                    .child(self.memory_panel(cx))
+                    .child(self.folder_panel(cx)),
             )
             .child(
                 row()
@@ -491,14 +499,18 @@ impl Launcher {
             .child(
                 row()
                     .flex_none()
-                    .h(px(232.))
-                    .child(self.password_tile(cx))
-                    .child(self.account_tiles(window, cx)),
+                    .h(px(220.))
+                    .child(self.password_panel(cx))
+                    .child(self.account_panels(window, cx)),
             );
-        board(cx)
+        div()
             .v_flex()
             .size_full()
-            .child(self.header(t(Msg::Settings), cx))
+            .child(
+                div()
+                    .px(EDGE)
+                    .child(self.header(t(Msg::Settings), window, cx)),
+            )
             .child(rows)
             .into_any_element()
     }

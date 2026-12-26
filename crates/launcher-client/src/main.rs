@@ -11,19 +11,19 @@ use std::borrow::Cow;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
-use gpui_kit::{Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
+use gpui_kit::{Bounds, TitlebarOptions, WindowBounds, WindowOptions, point, px, size};
 
 fn main() {
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
         .run(|cx| {
             gpui_kit::init(cx);
-            // The launcher's own faces: a pixel one for names and numbers, a
-            // monospace one for everything read at length.
-            let fonts: [&'static [u8]; 3] = [
-                include_bytes!("../assets/fonts/PressStart2P-Regular.ttf"),
-                include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf"),
-                include_bytes!("../assets/fonts/JetBrainsMono-Medium.ttf"),
+            // The launcher's own face, in every weight it is set in.
+            let fonts: [&'static [u8]; 4] = [
+                include_bytes!("../assets/fonts/Rubik-Regular.ttf"),
+                include_bytes!("../assets/fonts/Rubik-Medium.ttf"),
+                include_bytes!("../assets/fonts/Rubik-Bold.ttf"),
+                include_bytes!("../assets/fonts/Rubik-Black.ttf"),
             ];
             cx.text_system()
                 .add_fonts(fonts.into_iter().map(Cow::Borrowed).collect())
@@ -38,6 +38,8 @@ fn main() {
                 // the taskbar shows.
                 titlebar: Some(TitlebarOptions {
                     title: Some("Relic".into()),
+                    // In the middle of the launcher's own title bar.
+                    traffic_light_position: Some(point(px(20.), px(20.))),
                     ..TitleBar::title_bar_options()
                 }),
                 ..TitleBar::window_options()

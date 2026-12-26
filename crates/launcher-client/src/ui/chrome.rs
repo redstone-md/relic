@@ -1,144 +1,185 @@
 //! The strip along the top of the window: whose launcher this is, a place
-//! to drag the window by, and the buttons that minimize, maximize and
-//! close it.
+//! to drag the window by, the server's links, the player, and the buttons
+//! that minimize, maximize and close the window.
 
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme, StyledExt};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, MouseButton, Window, WindowControlArea, div, img, px};
+use gpui_kit::{
+    AnyElement, ClickEvent, FontWeight, Hsla, MouseButton, SharedString, Window, WindowControlArea,
+    div, img, px,
+};
 
 use super::app::{Launcher, Newer, PlayState, Screen};
-use super::icon::{AnimatedIcon, IconName};
-use crate::lang::{Msg, tf};
+use super::control::{self, Control};
+use super::icon::IconName;
+use super::widgets::{EDGE, paper, reachable, round_button, shade, title};
+use crate::lang::{Msg, t, tf};
 
-use super::widgets::{board, pixel, reachable, tile};
+/// How tall the bar is.
+pub(super) const HEIGHT: f32 = 60.;
 
-/// Thin on purpose: the screens need the room more.
-const HEIGHT: f32 = 24.;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Control {
-    Minimize,
-    Maximize,
-    Close,
-}
-
-impl Control {
-    fn area(self) -> WindowControlArea {
-        match self {
-            Control::Minimize => WindowControlArea::Min,
-            Control::Maximize => WindowControlArea::Max,
-            Control::Close => WindowControlArea::Close,
-        }
-    }
+/// The colors of the bar: what it is written in, the plates its buttons
+/// have, and what the pointer makes of them.
+#[derive(Clone, Copy)]
+struct Ink {
+    text: Hsla,
+    plate: Hsla,
+    over: Hsla,
 }
 
 impl Launcher {
-    fn control(&self, control: Control, cx: &Context<Self>) -> AnyElement {
-        let c = &cx.theme().colors;
-        let (ink, hover) = match control {
-            Control::Close => (c.foreground, c.danger),
-            _ => (c.foreground, c.border),
-        };
-        // Drawn from blocks, like everything else here.
-        let glyph = match control {
-            Control::Minimize => div().mt(px(8.)).w(px(10.)).h(px(2.)).bg(ink),
-            Control::Maximize => div().size(px(10.)).border_2().border_color(ink),
-            Control::Close => pixel("x", 8.).text_color(ink),
-        };
-        let id = match control {
-            Control::Minimize => "window-minimize",
-            Control::Maximize => "window-maximize",
-            Control::Close => "window-close",
-        };
-        div()
-            .id(id)
-            .h_flex()
-            .flex_none()
-            .w(px(34.))
-            .h_full()
-            .items_center()
-            .justify_center()
-            .hover(move |style| style.bg(hover))
-            // Windows acts on these areas itself; elsewhere the click is ours.
-            .window_control_area(control.area())
-            .when(cfg!(target_os = "linux"), |el| {
-                el.on_mouse_down(MouseButton::Left, |_, window, cx| {
-                    window.prevent_default();
-                    cx.stop_propagation();
-                })
-                .on_click(move |_: &ClickEvent, window, cx| match control {
-                    Control::Minimize => window.minimize_window(),
-                    Control::Maximize => window.zoom_window(),
-                    Control::Close => {
-                        window.remove_window();
-                        cx.stop_propagation();
-                    }
-                })
-            })
-            .child(glyph)
-            .into_any_element()
+    fn bar_ink(&self, cx: &Context<Self>) -> Ink {
+        if self.on_picture(cx) {
+            return Ink {
+                text: paper(),
+                plate: shade(0.32),
+                over: shade(0.55),
+            };
+        }
+        let text = cx.theme().colors.foreground;
+        Ink {
+            text,
+            plate: text.opacity(0.08),
+            over: text.opacity(0.16),
+        }
     }
 
     /// The top of a screen that is not home: the way back, and its name.
-    pub(super) fn header(&self, title: &'static str, cx: &mut Context<Self>) -> AnyElement {
-        self.header_to(title, Screen::Home, cx)
+    pub(super) fn header(
+        &self,
+        name: &'static str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.header_to(name, Screen::Home, window, cx)
     }
 
     /// A header whose arrow leads back to `back`.
     pub(super) fn header_to(
         &self,
-        title: &'static str,
+        name: &'static str,
         back: Screen,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let c = &cx.theme().colors;
-        let (text, hover) = (c.foreground, c.secondary);
-        board(cx)
+        let ink = self.bar_ink(cx);
+        let colors = (ink.text, ink.plate, ink.over);
+        div()
             .h_flex()
             .flex_none()
-            .h(px(56.))
+            .items_center()
+            .gap_4()
+            .pb_3()
             .child(
-                reachable(tile(cx).id("back"), cx)
-                    .h_flex()
-                    .flex_none()
-                    .w(px(56.))
-                    .h_full()
-                    .items_center()
-                    .justify_center()
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(hover))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                round_button("back", IconName::ArrowLeft, 42., colors, window, cx).on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.go(back, cx);
-                    }))
-                    .child(AnimatedIcon::new("back-icon", IconName::ArrowLeft, text).size(px(20.))),
+                    }),
+                ),
             )
+            .child(title(name, 28.))
+            .into_any_element()
+    }
+
+    /// The server's links, by their icons.
+    fn links(&self, ink: Ink, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let links = self
+            .handshake
+            .as_ref()
+            .map(|h| h.links.clone())
+            .unwrap_or_default();
+        links
+            .into_iter()
+            .enumerate()
+            .map(|(ix, link)| {
+                let icon = IconName::for_link(link.icon.as_deref());
+                let (name, url) = (SharedString::from(link.label), link.url);
+                let colors = (ink.text, ink.plate, ink.over);
+                round_button(("link", ix), icon, 36., colors, window, cx)
+                    .tooltip(move |window, cx| Tooltip::new(name.clone()).build(window, cx))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.open_link(&url, cx);
+                    }))
+                    .into_any_element()
+            })
+            .collect()
+    }
+
+    /// Who is playing. Their skin is a click away.
+    fn me(&self, ink: Ink, cx: &mut Context<Self>) -> AnyElement {
+        let name: SharedString = self
+            .account
+            .as_ref()
+            .map(|a| a.username.clone())
+            .unwrap_or_default()
+            .into();
+        reachable(div().id("me"), cx)
+            .h_flex()
+            .flex_none()
+            .items_center()
+            .gap_2()
+            .h(px(36.))
+            .max_w(px(200.))
+            .pl(px(5.))
+            .pr_4()
+            .rounded_full()
+            .bg(ink.plate)
+            .cursor_pointer()
+            .hover(move |style| style.bg(ink.over))
+            .tooltip(|window, cx| Tooltip::new(t(Msg::ChangeSkin)).build(window, cx))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.go(Screen::Skin, cx);
+            }))
+            .child(self.face("face", 26., cx))
             .child(
-                tile(cx)
-                    .h_flex()
-                    .flex_1()
+                div()
                     .min_w_0()
-                    .h_full()
-                    .items_center()
-                    .px_5()
-                    .child(pixel(title, 16.)),
+                    .truncate()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(name),
             )
             .into_any_element()
     }
 
-    pub(super) fn title_bar(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    /// The word that a newer launcher is there, as a button.
+    fn update_pill(&self, newer: Newer, cx: &mut Context<Self>) -> AnyElement {
         let c = &cx.theme().colors;
-        let (surface, accent, on_accent) = (c.secondary, c.primary, c.primary_foreground);
-        let name = match (&self.handshake, self.screen) {
-            (
-                Some(handshake),
-                Screen::Home
-                | Screen::Settings
-                | Screen::Language
-                | Screen::Look
-                | Screen::Mods
-                | Screen::News
-                | Screen::Skin,
-            ) => handshake.server_name.clone(),
+        // Restarting mid-install would leave the game half set up.
+        let busy = matches!(self.play, PlayState::Working { .. });
+        let says = match &newer {
+            Newer::Installed { version } => tf(Msg::RestartToUpdate, &[version]),
+            Newer::Released { version, .. } => tf(Msg::UpdateReleased, &[version]),
+        };
+        div()
+            .id("newer-release")
+            .h_flex()
+            .flex_none()
+            .h(px(36.))
+            .items_center()
+            .px_4()
+            .rounded_full()
+            .bg(c.primary)
+            .text_color(c.primary_foreground)
+            .text_xs()
+            .font_weight(FontWeight::MEDIUM)
+            .child(says)
+            .when(busy, |el| el.opacity(0.6))
+            .when(!busy, |el| {
+                reachable(el, cx).cursor_pointer().on_click(cx.listener(
+                    move |this, _: &ClickEvent, _, cx| match &newer {
+                        Newer::Installed { .. } => this.restart(cx),
+                        Newer::Released { page, .. } => this.open_link(page, cx),
+                    },
+                ))
+            })
+            .into_any_element()
+    }
+
+    pub(super) fn title_bar(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let ink = self.bar_ink(cx);
+        let name = match &self.handshake {
+            Some(handshake) if self.screen.inside() => handshake.server_name.clone(),
             _ => "Relic".to_owned(),
         };
         let mac = cfg!(target_os = "macos");
@@ -150,9 +191,9 @@ impl Launcher {
             .min_w_0()
             .h_full()
             .items_center()
-            .gap_2()
+            .gap_3()
             // macOS keeps its own three buttons on the left.
-            .pl(if mac { px(72.) } else { px(10.) })
+            .pl(if mac { px(92.) } else { EDGE })
             .window_control_area(WindowControlArea::Drag)
             .when(!cfg!(target_os = "windows"), |el| {
                 el.on_mouse_down(MouseButton::Left, |_, window, _| {
@@ -162,52 +203,54 @@ impl Launcher {
             .children(
                 self.logo
                     .clone()
-                    .map(|logo| img(logo).h(px(14.)).max_w(px(56.))),
+                    .map(|logo| img(logo).h(px(28.)).max_w(px(120.))),
             )
-            .child(pixel(name, 8.).truncate());
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_base()
+                    .font_weight(FontWeight::BOLD)
+                    .child(name),
+            );
 
-        div()
+        let mut bar = div()
             .h_flex()
             .flex_none()
             .w_full()
             .h(px(HEIGHT))
-            .bg(surface)
-            .child(brand)
-            .when_some(self.newer.clone(), |el, newer| {
-                // Restarting mid-install would leave the game half set up.
-                let busy = matches!(self.play, PlayState::Working { .. });
-                let says = match &newer {
-                    Newer::Installed { version } => tf(Msg::RestartToUpdate, &[version]),
-                    Newer::Released { version, .. } => tf(Msg::UpdateReleased, &[version]),
-                };
-                el.child(
-                    div()
-                        .id("newer-release")
-                        .h_flex()
-                        .flex_none()
-                        .h_full()
-                        .items_center()
-                        .px_3()
-                        .bg(accent)
-                        .text_color(on_accent)
-                        .text_xs()
-                        .child(says)
-                        .when(busy, |el| el.opacity(0.6))
-                        .when(!busy, |el| {
-                            el.cursor_pointer().on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| match &newer {
-                                    Newer::Installed { .. } => this.restart(cx),
-                                    Newer::Released { page, .. } => this.open_link(page, cx),
-                                },
-                            ))
-                        }),
-                )
-            })
-            .when(!mac, |el| {
-                el.child(self.control(Control::Minimize, cx))
-                    .child(self.control(Control::Maximize, cx))
-                    .child(self.control(Control::Close, cx))
-            })
-            .into_any_element()
+            .items_center()
+            .gap_2()
+            .pr_3()
+            .text_color(ink.text)
+            .child(brand);
+        if let Some(newer) = self.newer.clone() {
+            bar = bar.child(self.update_pill(newer, cx));
+        }
+        if self.screen == Screen::Home {
+            let colors = (ink.text, ink.plate, ink.over);
+            bar = bar
+                .children(self.links(ink, window, cx))
+                .child(self.me(ink, cx))
+                .child(
+                    round_button("settings", IconName::Settings, 36., colors, window, cx)
+                        .tooltip(|window, cx| Tooltip::new(t(Msg::Settings)).build(window, cx))
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.go(Screen::Settings, cx);
+                        })),
+                );
+        }
+        bar.when(!mac, |el| {
+            el.child(
+                div()
+                    .h_flex()
+                    .flex_none()
+                    .pl_2()
+                    .child(control::button(Control::Minimize, ink.text, ink.over, cx))
+                    .child(control::button(Control::Maximize, ink.text, ink.over, cx))
+                    .child(control::button(Control::Close, ink.text, ink.over, cx)),
+            )
+        })
+        .into_any_element()
     }
 }

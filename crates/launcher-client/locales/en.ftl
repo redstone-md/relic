@@ -16,14 +16,14 @@ language-follows-system = Auto, { $name }
 
 look = Look
 look-in-use = In use
-look-board = Board
-look-board-hint = Tiles around the scene, servers in a column.
-look-hotbar = Hotbar
-look-hotbar-hint = The scene fills the window. Servers are slots, keys 1 to 9 pick one.
+look-panorama = Panorama
+look-panorama-hint = The landscape fills the window, servers are cards along the bottom.
 look-shelf = Shelf
-look-shelf-hint = Servers stand as spines, the chosen one is open.
-look-list = List
-look-list-hint = Plain rows with nothing moving. The lightest one for an old computer.
+look-shelf-hint = Every server is a tall picture, the chosen one opens up.
+look-island = Island
+look-island-hint = One server at a time, with its island in the middle.
+look-library = Library
+look-library-hint = A calm list on the left, the chosen server beside it.
 
 ## Connecting and signing in
 

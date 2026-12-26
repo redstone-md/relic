@@ -3,36 +3,53 @@
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme, StyledExt};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, div, px};
+use gpui_kit::{AnyElement, ClickEvent, FontWeight, div, px};
 
 use super::super::app::{Launcher, PlayState};
-use super::super::look::Look;
-use super::super::widgets::{bar, pixel, reachable, surface};
+use super::super::widgets::{ROUND, bar, lifted, lit, reachable, rim, surface, title};
 use crate::lang::{Msg, t};
+
+/// How tall PLAY is in every look.
+pub(super) const PLAY_HEIGHT: f32 = 68.;
 
 impl Launcher {
     /// PLAY, and while the game is being set up, how far along that is.
-    /// Fills its parent.
+    /// As wide as its parent.
     pub(super) fn play_button(&self, cx: &mut Context<Self>) -> AnyElement {
         let c = &cx.theme().colors;
-        let (accent, ink, lit, background, border, dim, danger) = (
+        let (accent, ink, bright, dim, danger) = (
             c.primary,
             c.primary_foreground,
             c.primary_hover,
-            surface(cx),
-            c.border,
             c.muted_foreground,
             c.danger,
         );
         let ready = self.selected().is_some();
-        let base = div().id("play").size_full().overflow_hidden();
+        let base = div()
+            .id("play")
+            .w_full()
+            .h(px(PLAY_HEIGHT))
+            .rounded(ROUND)
+            .shadow(lifted());
+        // The states that say something say it on a panel.
+        let plate = |cx: &Context<Self>| {
+            div()
+                .v_flex()
+                .size_full()
+                .justify_center()
+                .rounded(ROUND)
+                .border_1()
+                .border_color(rim(cx))
+                .bg(surface(cx))
+                .px_5()
+        };
         let word = |text: &'static str, size: f32| {
             div()
                 .h_flex()
                 .size_full()
                 .items_center()
                 .justify_center()
-                .child(pixel(text, size))
+                .child(title(text, size))
         };
         let start = cx.listener(|this, _: &ClickEvent, window, cx| this.play(window, cx));
         match &self.play {
@@ -40,45 +57,37 @@ impl Launcher {
                 .bg(accent)
                 .text_color(ink)
                 .cursor_pointer()
-                .hover(move |style| style.bg(lit))
-                .active(|style| style.opacity(0.85))
+                .hover(move |style| style.bg(bright))
+                .active(|style| style.opacity(0.88))
                 .on_click(start)
-                .child(word(t(Msg::Play), 32.))
+                .child(word(t(Msg::Play), 26.))
                 .into_any_element(),
             PlayState::Idle => base
-                .bg(border)
-                .text_color(dim)
-                .child(word(t(Msg::Play), 32.))
+                .child(plate(cx).text_color(dim).child(word(t(Msg::Play), 26.)))
                 .into_any_element(),
             PlayState::Working { label, progress } => base
-                .v_flex()
-                .justify_center()
-                .gap_3()
-                .px_5()
-                .bg(background)
-                .child(div().truncate().child(label.clone()))
-                // The hotbar has a bar of its own, across the window.
-                .when(!Look::current(cx).floats(), |el| {
-                    el.child(bar("play-progress", *progress, accent, cx))
-                })
+                .child(
+                    plate(cx)
+                        .gap_2p5()
+                        .child(
+                            div()
+                                .font_weight(FontWeight::MEDIUM)
+                                .truncate()
+                                .child(label.clone()),
+                        )
+                        .child(bar("play-progress", *progress, accent, cx)),
+                )
                 .into_any_element(),
             PlayState::Running => base
-                .bg(background)
-                .text_color(accent)
-                .child(word(t(Msg::Playing), 16.))
+                .child(plate(cx).child(word(t(Msg::Playing), 18.)))
                 .into_any_element(),
             PlayState::Failed(reason) => {
                 // Two lines rarely hold the path of a log; the rest is in
                 // the tooltip.
                 let whole = reason.clone();
+                let over = lit(cx);
                 reachable(base, cx)
-                    .v_flex()
-                    .justify_center()
-                    .gap_2()
-                    .px_4()
-                    .bg(background)
                     .cursor_pointer()
-                    .hover(move |style| style.bg(border))
                     .tooltip(move |window, cx| {
                         let whole = whole.clone();
                         Tooltip::element(move |_, _| div().max_w(px(420.)).child(whole.clone()))
@@ -86,13 +95,18 @@ impl Launcher {
                     })
                     .on_click(start)
                     .child(
-                        div()
-                            .text_xs()
-                            .text_color(danger)
-                            .line_clamp(2)
-                            .child(reason.clone()),
+                        plate(cx)
+                            .gap_1()
+                            .hover(move |style| style.border_color(over))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(danger)
+                                    .truncate()
+                                    .child(reason.clone()),
+                            )
+                            .child(div().font_weight(FontWeight::BOLD).child(t(Msg::TryAgain))),
                     )
-                    .child(pixel(t(Msg::TryAgain), 8.).text_color(accent))
                     .into_any_element()
             }
         }

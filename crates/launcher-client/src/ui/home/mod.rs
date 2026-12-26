@@ -2,25 +2,24 @@
 //! PLAY. `parts` and `play` draw them; every look puts them together its own
 //! way, one file per look.
 
-mod board;
-mod hotbar;
-mod list;
+mod island;
+mod library;
+mod panorama;
 mod parts;
 mod play;
 mod shelf;
 
 use gpui_kit::component::{ActiveTheme, StyledExt};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, FontWeight, Hsla, SharedString, Window, div, px};
+use gpui_kit::{
+    AnyElement, App, Div, FontWeight, Hsla, ScrollHandle, SharedString, Window, div, px,
+};
 use relic_proto::{FileKind, InstanceInfo, InstanceStatus, LoaderKind};
 
 use super::app::Launcher;
 use super::icon::{AnimatedIcon, IconName};
 use super::look::Look;
 use crate::lang::{self, Msg, t, tf};
-
-/// The margin text keeps from the window's edges in the list.
-const MARGIN: f32 = 40.;
 
 fn loader_name(kind: LoaderKind) -> &'static str {
     match kind {
@@ -83,16 +82,6 @@ fn presence(instance: &InstanceInfo) -> String {
     }
 }
 
-/// A column of a bar: `width` wide, as tall as the bar.
-fn cell(width: f32, child: AnyElement) -> Div {
-    div().flex_none().w(px(width)).h_full().child(child)
-}
-
-/// The column that takes the room the others leave.
-fn rest(child: AnyElement) -> Div {
-    div().flex_1().min_w_0().h_full().child(child)
-}
-
 /// A small heading with an icon that plays as the section appears.
 pub(super) fn heading(
     id: &'static str,
@@ -105,14 +94,14 @@ pub(super) fn heading(
         .h_flex()
         .items_center()
         .gap_2()
-        .text_sm()
-        .font_weight(FontWeight::MEDIUM)
+        .text_base()
+        .font_weight(FontWeight::BOLD)
         .child(AnimatedIcon::new(id, icon, text).size(px(16.)).play(1))
         .child(title)
         .into_any_element()
 }
 
-/// The quiet line that says what a tile holds.
+/// A quiet line that says what something is.
 pub(super) fn label(text: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .text_xs()
@@ -132,16 +121,30 @@ impl Launcher {
         (mods > 0).then(|| lang::mods(mods))
     }
 
+    /// The scroll of a row of servers, moved so that the chosen one is in
+    /// view whenever another one has been chosen.
+    fn follow_chosen(&mut self) -> ScrollHandle {
+        let chosen = self.selected().map(|instance| instance.id.clone());
+        if chosen != self.followed {
+            let at = |id: &String| self.instances().iter().position(|i| i.id == *id);
+            if let Some(ix) = chosen.as_ref().and_then(at) {
+                self.servers.scroll_to_item(ix);
+            }
+            self.followed = chosen;
+        }
+        self.servers.clone()
+    }
+
     pub(super) fn home_screen(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match Look::current(cx) {
-            Look::Board => self.board_home(window, cx),
-            Look::Hotbar => self.hotbar_home(window, cx),
+            Look::Panorama => self.panorama_home(window, cx),
             Look::Shelf => self.shelf_home(window, cx),
-            Look::List => self.list_home(window, cx),
+            Look::Island => self.island_home(window, cx),
+            Look::Library => self.library_home(window, cx),
         }
     }
 }
