@@ -279,6 +279,7 @@ messages! {
     UploadSkin => "upload-skin";
     Remove => "remove";
     File => "file";
+    UpdateReleased => "update-released" (version);
     SkinFileHint => "skin-file-hint";
     TurnHint => "turn-hint";
     SkinUpdated => "skin-updated";

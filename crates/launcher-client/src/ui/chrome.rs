@@ -6,7 +6,7 @@ use gpui_kit::component::{ActiveTheme, StyledExt};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, MouseButton, Window, WindowControlArea, div, img, px};
 
-use super::app::{Launcher, PlayState, Screen};
+use super::app::{Launcher, Newer, PlayState, Screen};
 use super::icon::{AnimatedIcon, IconName};
 use crate::lang::{Msg, tf};
 
@@ -173,12 +173,16 @@ impl Launcher {
             .h(px(HEIGHT))
             .bg(surface)
             .child(brand)
-            .when_some(self.updated.clone(), |el, version| {
+            .when_some(self.newer.clone(), |el, newer| {
                 // Restarting mid-install would leave the game half set up.
                 let busy = matches!(self.play, PlayState::Working { .. });
+                let says = match &newer {
+                    Newer::Installed { version } => tf(Msg::RestartToUpdate, &[version]),
+                    Newer::Released { version, .. } => tf(Msg::UpdateReleased, &[version]),
+                };
                 el.child(
                     div()
-                        .id("restart-to-update")
+                        .id("newer-release")
                         .h_flex()
                         .flex_none()
                         .h_full()
@@ -187,12 +191,13 @@ impl Launcher {
                         .bg(accent)
                         .text_color(on_accent)
                         .text_xs()
-                        .child(tf(Msg::RestartToUpdate, &[&version]))
+                        .child(says)
                         .when(busy, |el| el.opacity(0.6))
                         .when(!busy, |el| {
                             el.cursor_pointer().on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.restart(cx);
+                                move |this, _: &ClickEvent, _, cx| match &newer {
+                                    Newer::Installed { .. } => this.restart(cx),
+                                    Newer::Released { page, .. } => this.open_link(page, cx),
                                 },
                             ))
                         }),

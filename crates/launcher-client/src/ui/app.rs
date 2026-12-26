@@ -47,6 +47,15 @@ pub(super) enum Screen {
 
 /// How often the launcher asks the server what has changed: modpacks,
 /// their state, news, the theme.
+/// A release newer than the launcher that is running.
+#[derive(Clone)]
+pub(super) enum Newer {
+    /// In place already; it runs after a restart.
+    Installed { version: SharedString },
+    /// This copy may not replace itself, so the player gets it from `page`.
+    Released { version: SharedString, page: String },
+}
+
 const REFRESH_EVERY: Duration = Duration::from_secs(30);
 
 /// How many refreshes pass between looks for a newer launcher.
@@ -214,9 +223,8 @@ pub struct Launcher {
     /// The player's figure on the skin screen.
     pub(super) doll: Entity<Stage>,
     pub(super) play: PlayState,
-    /// The version a finished self-update put in place; it runs after a
-    /// restart.
-    pub(super) updated: Option<SharedString>,
+    /// The newer release the last check came upon.
+    pub(super) newer: Option<Newer>,
 
     pub(super) address: Entity<InputState>,
     pub(super) username: Entity<InputState>,
@@ -316,7 +324,7 @@ impl Launcher {
             mine,
             doll,
             play: PlayState::Idle,
-            updated: None,
+            newer: None,
             address,
             username,
             password,
@@ -344,7 +352,7 @@ impl Launcher {
                 round = round.wrapping_add(1);
                 let alive = this.update_in(cx, |this, window, cx| {
                     this.refresh(window, cx);
-                    if round.is_multiple_of(UPDATE_EVERY) && this.updated.is_none() {
+                    if round.is_multiple_of(UPDATE_EVERY) && this.newer.is_none() {
                         this.self_update(window, cx);
                     }
                 });
@@ -480,13 +488,17 @@ impl Launcher {
             let Some(found) = update::check().await? else {
                 return Ok(None);
             };
+            let version = found.version.to_string().into();
+            if !update::can_install() {
+                return Ok(update::page(&found).map(|page| Newer::Released { version, page }));
+            }
             update::install(&found, &dir).await?;
-            Ok::<_, update::Error>(Some(found.version.to_string()))
+            Ok::<_, update::Error>(Some(Newer::Installed { version }))
         });
         cx.spawn_in(window, async move |this, cx| match task.await {
-            Ok(Ok(Some(version))) => {
+            Ok(Ok(Some(newer))) => {
                 this.update(cx, |this, cx| {
-                    this.updated = Some(version.into());
+                    this.newer = Some(newer);
                     cx.notify();
                 })
                 .ok();

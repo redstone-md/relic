@@ -86,6 +86,7 @@ arms-hint = Applies to the next skin you upload
 upload-skin = Upload a skin
 remove = Remove
 file = File
+update-released = Relic { $version } is out
 skin-file-hint = A 64×64 PNG, the same file the game itself uses.
 turn-hint = Move the pointer across the figure to turn it.
 skin-updated = Skin updated.
