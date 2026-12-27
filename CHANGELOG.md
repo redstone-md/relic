@@ -6,6 +6,11 @@ Notable changes to Relic. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Creating an account in the launcher works after a failed try. The old error
+  used to block the form until it was left and opened again.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

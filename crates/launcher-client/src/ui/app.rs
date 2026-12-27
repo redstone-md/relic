@@ -19,6 +19,7 @@ use relic_proto::{
     Handshake, InstanceInfo, Manifest, NewsItem, Palette, RegistrationPolicy, Scene,
 };
 
+use super::auth;
 use super::doll::Doll;
 use super::figure;
 use super::look::Look;
@@ -1059,12 +1060,9 @@ impl Launcher {
         let password = self.password.read(cx).value().to_string();
         let invite = Self::value(&self.invite, cx);
         let needs_invite = self.registration() == RegistrationPolicy::StrictInvite;
-        if username.is_empty() || password.is_empty() {
-            self.fail(t(Msg::PickCredentials));
-        } else if needs_invite && invite.is_empty() {
-            self.fail(t(Msg::NeedsInvite));
-        }
-        if self.error.is_some() {
+        // Judged by the fields alone: `self.error` may still hold the last try's.
+        if let Some(missing) = auth::missing(&username, &password, &invite, needs_invite) {
+            self.fail(t(missing));
             cx.notify();
             return;
         }

@@ -11,6 +11,22 @@ use crate::lang::{Msg, t};
 
 use super::widgets::{Btn, EDGE, Field, lifted, message, panel, title};
 
+/// What a new account still lacks before it can be asked for.
+pub(super) fn missing(
+    username: &str,
+    password: &str,
+    invite: &str,
+    needs_invite: bool,
+) -> Option<Msg> {
+    if username.is_empty() || password.is_empty() {
+        Some(Msg::PickCredentials)
+    } else if needs_invite && invite.is_empty() {
+        Some(Msg::NeedsInvite)
+    } else {
+        None
+    }
+}
+
 impl Launcher {
     /// Error or notice under a form, whichever there is.
     pub(super) fn feedback(&self, cx: &Context<Self>) -> Option<AnyElement> {
@@ -223,5 +239,19 @@ impl Launcher {
         );
 
         self.over_scene(form, Some(links), cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_account_needs_every_field_the_server_asks_for() {
+        assert_eq!(missing("", "pw", "", false), Some(Msg::PickCredentials));
+        assert_eq!(missing("ann", "", "", false), Some(Msg::PickCredentials));
+        assert_eq!(missing("ann", "pw", "", true), Some(Msg::NeedsInvite));
+        assert_eq!(missing("ann", "pw", "CODE", true), None);
+        assert_eq!(missing("ann", "pw", "", false), None);
     }
 }
