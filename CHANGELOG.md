@@ -6,6 +6,8 @@ Notable changes to Relic. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
 ### Fixed
 
 - Creating an account in the launcher works after a failed try. The old error
@@ -83,6 +85,7 @@ The first public release.
   modpack by hash, starts the game and updates itself from signed releases.
 - Docker image, systemd unit and release builds signed with minisign.
 
-[Unreleased]: https://github.com/redstone-md/relic/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/redstone-md/relic/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/redstone-md/relic/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/redstone-md/relic/compare/v0.0.6...v0.1.0
 [0.0.1]: https://github.com/redstone-md/relic/releases/tag/v0.0.1
